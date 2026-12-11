@@ -1,0 +1,47 @@
+{
+  "ip": "192.168.11.113",
+  "started": "2026-12-11T12:53:55",
+  "results": [
+    {
+      "move": "Hello",
+      "api_id": 1016,
+      "param": {},
+      "code": 0,
+      "duration_s": 60.48,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1016,
+              "id": 1693709487
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    }
+  ],
+  "motion_mode": "mcf",
+  "motion_mode_raw": {
+    "type": "res",
+    "topic": "rt/api/motion_switcher/response",
+    "data": {
+      "header": {
+        "identity": {
+          "api_id": 1001,
+          "id": 1693705991
+        },
+        "status": {
+          "code": 0
+        }
+      },
+      "data": "{\"form\":\"0\",\"name\":\"mcf\"}"
+    }
+  }
+}

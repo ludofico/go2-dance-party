@@ -1,0 +1,268 @@
+<!doctype html>
+<!--
+  PROTOTYPE — throwaway. Ticket 06 "Operator Remote phone web page".
+  Three variants of the Operator Remote, switchable via ?variant=A|B|C (bottom bar or ←/→).
+  Robot + audio are STUBBED in memory: nothing here talks to the Go2.
+  Tap the status pill to simulate a link loss.
+  Run: python3 -m http.server 8000 -d tools/remote_prototype  → phone: http://<mac-ip>:8000/?variant=A
+-->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Operator Remote (prototype)</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0d0f12; color: #e8eaed;
+    font: 16px/1.3 -apple-system, system-ui, sans-serif; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  #app { min-height: 100%; padding-bottom: 64px; }
+  .pill { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 99px;
+    font-size: 13px; font-weight: 600; background: #1f2937; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .ok { background: #22c55e; } .bad { background: #ef4444; } .warn { background: #f59e0b; }
+  .estop { background: #dc2626; color: #fff; font-weight: 900; letter-spacing: .05em; }
+  .estop:active { background: #991b1b; }
+  .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; }
+  .dim { opacity: .55; }
+  .banner { padding: 10px 14px; background: #7f1d1d; font-weight: 700; text-align: center; }
+  .banner.warn { background: #78350f; }
+  #state { position: fixed; bottom: 54px; left: 0; font: 10px/1.2 ui-monospace, monospace; background: #000a;
+    color: #9ca3af; padding: 3px 6px; pointer-events: none; z-index: 9; max-width: 60vw; }
+
+  /* prototype switcher: deliberately not part of the design */
+  #switcher { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 4px; background: #fde047; color: #111; border-radius: 99px;
+    padding: 4px; box-shadow: 0 4px 16px #0008; font-size: 13px; font-weight: 700; }
+  #switcher button { background: #111; color: #fde047; width: 34px; height: 34px; border-radius: 50%; }
+  #switcher span { padding: 0 10px; white-space: nowrap; }
+
+  /* A — Setlist */
+  .A-top { position: sticky; top: 0; z-index: 2; }
+  .A-estop { width: 100%; height: 84px; font-size: 26px; }
+  .A-status { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #111827; }
+  .A-list { padding: 12px; display: grid; gap: 10px; }
+  .A-song { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; text-align: left;
+    padding: 14px; border-radius: 12px; background: #1a1d23; border: 2px solid transparent; }
+  .A-song.sel { border-color: #3b82f6; background: #172033; }
+  .A-song .n { font-size: 22px; font-weight: 800; opacity: .5; }
+  .A-song .t { font-weight: 700; }
+  .A-actions { position: sticky; bottom: 64px; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; padding: 12px; background: #0d0f12; }
+  .A-actions button { height: 64px; border-radius: 12px; font-size: 20px; font-weight: 800; }
+  .go { background: #16a34a; } .go:disabled { background: #1f2937; color: #6b7280; }
+  .stop { background: #374151; }
+  .bar { height: 6px; background: #1f2937; border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: #3b82f6; }
+
+  /* B — Split screen */
+  .B { display: grid; grid-template-rows: auto 1fr 42vh; min-height: calc(100vh - 64px); }
+  .B-head { display: flex; justify-content: space-between; padding: 12px 14px; }
+  .B-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 10px; }
+  .B-nav { display: flex; align-items: center; gap: 14px; }
+  .B-nav button { width: 44px; height: 44px; border-radius: 50%; background: #1f2937; font-size: 20px; }
+  .B-title { text-align: center; min-width: 190px; }
+  .B-title b { display: block; font-size: 22px; }
+  .B-play { width: 150px; height: 150px; border-radius: 50%; font-size: 22px; font-weight: 900; }
+  .B-play.go { background: #16a34a; } .B-play.stop { background: #f59e0b; color: #111; }
+  .B-play:disabled { background: #1f2937; color: #6b7280; }
+  .B-time { font-size: 30px; }
+  .B-estop { width: 100%; height: 100%; font-size: 40px; border-radius: 24px 24px 0 0; }
+
+  /* C — Safety-first console */
+  .C { padding: 10px; display: grid; gap: 10px; }
+  .C-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .C-cell { background: #111827; border-radius: 8px; padding: 6px 8px; }
+  .C-cell small { display: block; font-size: 10px; opacity: .6; text-transform: uppercase; }
+  .C-cell b { font-size: 15px; }
+  .C-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .C-seg button { padding: 10px 4px; border-radius: 8px; background: #1a1d23; font-size: 13px; border: 2px solid transparent; }
+  .C-seg button.sel { border-color: #3b82f6; }
+  .C-seg button.done { opacity: .45; }
+  .C-tl { background: #111827; border-radius: 8px; padding: 10px; }
+  .C-ticks { position: relative; height: 26px; margin-top: 6px; background: #1f2937; border-radius: 4px; overflow: hidden; }
+  .C-ticks i { position: absolute; top: 0; bottom: 0; width: 1px; background: #4b5563; }
+  .C-ticks .head { position: absolute; top: 0; bottom: 0; width: 3px; background: #fde047; }
+  .C-hold { position: relative; overflow: hidden; height: 64px; border-radius: 10px; background: #14532d; font-size: 18px; font-weight: 800; }
+  .C-hold .fill { position: absolute; inset: 0 auto 0 0; background: #16a34a; width: 0; }
+  .C-hold span { position: relative; }
+  .C-hold:disabled { background: #1f2937; color: #6b7280; }
+  .C-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .C-row button { height: 56px; border-radius: 10px; font-weight: 800; }
+  .C-estop { height: 110px; border-radius: 14px; font-size: 30px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="state"></div>
+<div id="switcher"><button id="prev">←</button><span id="vlabel"></span><button id="next">→</button></div>
+
+<script>
+// ---- stub data: Preset Songs in show order (ticket 05); durations are placeholders until Song Edits exist
+const SONGS = [
+  { id: 'stayin-alive', title: "Stayin' Alive", artist: 'Bee Gees', tier: 'Groove', bpm: 104, dur: 135 },
+  { id: 'get-lucky',    title: 'Get Lucky',     artist: 'Daft Punk ft. Pharrell', tier: 'Pop', bpm: 116, dur: 142 },
+  { id: 'levels',       title: 'Levels',        artist: 'Avicii', tier: 'EDM', bpm: 126, dur: 148 },
+];
+const MOVES = ['Sway', 'Euler roll', 'Hello', 'Pitch bounce', 'Yaw twist', 'Stretch', 'Dance1', 'Heart'];
+
+// ---- in-memory fake robot/sequencer
+const S = { link: 'connected', robot: 'standing', song: 0, playing: false, t: 0, done: [], battery: 87, rtt: 38, msg: '' };
+
+const act = {
+  pick(i) { if (!S.playing) { S.song = i; S.msg = ''; } },
+  start() {
+    if (S.link !== 'connected' || S.robot === 'damped' || S.playing) return;
+    S.playing = true; S.robot = 'dancing'; S.t = 0; S.msg = '';
+  },
+  stop(reason) { // graceful: StopMove + audio fade, robot keeps standing
+    if (!S.playing) return;
+    S.playing = false; S.robot = 'standing'; S.msg = typeof reason === 'string' ? reason : "Fermato dall'Operator";
+  },
+  estop() { // Damp: robot lowers and goes limp, audio cut
+    S.playing = false; S.robot = 'damped'; S.msg = 'E-STOP: robot in Damp';
+  },
+  recover() { if (S.link === 'connected' && S.robot === 'damped') { S.robot = 'standing'; S.msg = ''; } },
+  toggleLink() {
+    S.link = S.link === 'connected' ? 'lost' : 'connected';
+    if (S.link === 'lost' && S.playing) act.stop('Link perso → safe stop automatico');
+  },
+};
+function finish() {
+  S.playing = false; S.robot = 'standing'; if (!S.done.includes(S.song)) S.done.push(S.song);
+  S.msg = 'Performance completata'; S.t = 0; if (S.song < SONGS.length - 1) S.song++;
+}
+
+// ---- helpers
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const cur = () => SONGS[S.song];
+const beatIdx = () => Math.floor(S.t * cur().bpm / 60);
+const curMove = () => S.playing ? MOVES[Math.floor(beatIdx() / 8) % MOVES.length] : '—';
+const canStart = () => S.link === 'connected' && S.robot !== 'damped' && !S.playing;
+function linkPill() {
+  const ok = S.link === 'connected';
+  return `<button class="pill" data-a="toggleLink"><span class="dot ${ok ? 'ok' : 'bad'}"></span>${ok ? 'Connesso' : 'LINK PERSO'}</button>`;
+}
+function robotPill() {
+  const c = { standing: 'ok', dancing: 'warn', damped: 'bad' }[S.robot];
+  const l = { standing: 'In piedi', dancing: 'Balla', damped: 'DAMP' }[S.robot];
+  return `<span class="pill"><span class="dot ${c}"></span>${l}</span>`;
+}
+function banner() {
+  if (!S.msg) return '';
+  const warn = S.msg.startsWith('Performance') || S.msg.startsWith('Fermato');
+  return `<div class="banner ${warn ? 'warn' : ''}">${S.msg}${S.robot === 'damped' && S.link === 'connected'
+    ? ' — <button class="pill" data-a="recover">Rialza (StandUp)</button>' : ''}</div>`;
+}
+
+// ---- Variant A: Setlist — E-stop bar pinned on top, songs as a list, Start/Stop at thumb level
+function A() {
+  return `<div class="A-top">
+    <button class="estop A-estop" data-a="estop">■ E-STOP</button>
+    <div class="A-status">${linkPill()} ${robotPill()}
+      <span class="mono">${S.playing ? '▶ ' : ''}${fmt(S.t)} / ${fmt(cur().dur)}</span></div>
+    ${banner()}
+  </div>
+  <div class="A-list">${SONGS.map((s, i) => `
+    <button class="A-song ${i === S.song ? 'sel' : ''}" data-a="pick" data-i="${i}" ${S.playing ? 'disabled' : ''}>
+      <span class="n">${S.done.includes(i) ? '✓' : i + 1}</span>
+      <span><span class="t">${s.title}</span><br><small class="dim">${s.artist} · ${s.tier}</small></span>
+      <span class="mono dim">${s.bpm} BPM<br>${fmt(s.dur)}</span>
+    </button>
+    ${i === S.song && S.playing ? `<div class="bar"><div style="width:${100 * S.t / s.dur}%"></div></div>` : ''}`).join('')}
+  </div>
+  <div class="A-actions">
+    <button class="go" data-a="start" ${canStart() ? '' : 'disabled'}>▶ START</button>
+    <button class="stop" data-a="stop">STOP</button>
+  </div>`;
+}
+
+// ---- Variant B: Split screen — one song at a time, one toggle, bottom 42% of the screen is E-stop
+function B() {
+  const s = cur();
+  return `<div class="B">
+    <div><div class="B-head">${linkPill()} ${robotPill()}</div>${banner()}</div>
+    <div class="B-mid">
+      <div class="B-nav">
+        <button data-a="pick" data-i="${Math.max(0, S.song - 1)}" ${S.playing ? 'disabled' : ''}>‹</button>
+        <div class="B-title"><small class="dim">${S.song + 1}/3 · ${s.tier} · ${s.bpm} BPM</small><b>${s.title}</b><small class="dim">${s.artist}</small></div>
+        <button data-a="pick" data-i="${Math.min(2, S.song + 1)}" ${S.playing ? 'disabled' : ''}>›</button>
+      </div>
+      ${S.playing
+        ? `<button class="B-play stop" data-a="stop">■ STOP</button>`
+        : `<button class="B-play go" data-a="start" ${canStart() ? '' : 'disabled'}>▶ START</button>`}
+      <div class="B-time mono">${fmt(S.t)} <span class="dim">/ ${fmt(s.dur)}</span></div>
+    </div>
+    <button class="estop B-estop" data-a="estop">E-STOP</button>
+  </div>`;
+}
+
+// ---- Variant C: Safety-first console — telemetry grid, beat timeline with current Move, hold-to-start
+function C() {
+  const s = cur(), beats = Math.floor(s.dur * s.bpm / 60);
+  const bars = Array.from({ length: Math.ceil(beats / 4) }, (_, b) => `<i style="left:${400 * b / beats}%"></i>`).join('');
+  return `<div class="C">
+    <div class="C-grid">
+      <div class="C-cell"><small>Link</small><b>${S.link === 'connected' ? '🟢' : '🔴 PERSO'}</b></div>
+      <div class="C-cell"><small>RTT</small><b class="mono">${S.rtt ?? '—'} ms</b></div>
+      <div class="C-cell"><small>Batt</small><b class="mono">${Math.round(S.battery)}%</b></div>
+      <div class="C-cell"><small>Robot</small><b>${S.robot}</b></div>
+    </div>
+    <div style="text-align:right">${linkPill()}</div>
+    ${banner()}
+    <div class="C-seg">${SONGS.map((x, i) =>
+      `<button class="${i === S.song ? 'sel' : ''} ${S.done.includes(i) ? 'done' : ''}" data-a="pick" data-i="${i}" ${S.playing ? 'disabled' : ''}>${i + 1}. ${x.title}<br><small class="dim">${x.bpm} BPM</small></button>`).join('')}</div>
+    <div class="C-tl">
+      <div style="display:flex;justify-content:space-between"><span>Move: <b>${curMove()}</b></span>
+        <span class="mono">beat ${S.playing ? beatIdx() : 0}/${beats} · ${fmt(S.t)}/${fmt(s.dur)}</span></div>
+      <div class="C-ticks">${bars}<div class="head" style="left:${100 * S.t / s.dur}%"></div></div>
+    </div>
+    <button class="C-hold" id="hold" ${canStart() ? '' : 'disabled'}><div class="fill"></div><span>${S.playing ? 'IN ESECUZIONE' : 'TIENI PREMUTO 1.5 s PER START'}</span></button>
+    <div class="C-row"><button class="stop" data-a="stop">STOP (fade)</button><button style="background:#1f2937" data-a="recover">Rialza</button></div>
+    <button class="estop C-estop" data-a="estop">E-STOP · DAMP</button>
+  </div>`;
+}
+
+// ---- switcher + render
+const VARIANTS = { A: ['Setlist', A], B: ['Split screen', B], C: ['Safety console', C] };
+const KEYS = Object.keys(VARIANTS);
+let variant = new URLSearchParams(location.search).get('variant');
+if (!VARIANTS[variant]) variant = 'A';
+function go(d) {
+  variant = KEYS[(KEYS.indexOf(variant) + d + KEYS.length) % KEYS.length];
+  history.replaceState(null, '', `?variant=${variant}`);
+  render();
+}
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowRight') go(1); });
+
+let holdStart = null; // while holding, skip full re-render so the pressed button survives
+function render() {
+  document.getElementById('vlabel').textContent = `${variant} (${VARIANTS[variant][0]})`;
+  document.getElementById('state').textContent = JSON.stringify({ ...S, t: +S.t.toFixed(1), battery: Math.round(S.battery) });
+  if (holdStart !== null) {
+    const p = Math.min(1, (performance.now() - holdStart) / 1500);
+    document.querySelector('#hold .fill').style.width = `${p * 100}%`;
+    if (p < 1) return;
+    holdStart = null; act.start();
+  }
+  document.getElementById('app').innerHTML = VARIANTS[variant][1]();
+}
+const app = document.getElementById('app');
+// act on pointerdown, not click: the 10 Hz re-render can swap the node mid-tap and swallow a click (and E-stop should fire on touch)
+app.addEventListener('pointerdown', e => {
+  if (e.target.closest('#hold') && canStart()) { holdStart = performance.now(); return; }
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  act[b.dataset.a](b.dataset.i !== undefined ? +b.dataset.i : undefined); render();
+});
+addEventListener('pointerup', () => { if (holdStart !== null) { holdStart = null; render(); } });
+
+setInterval(() => {
+  if (S.playing) { S.t += 0.1; S.battery = Math.max(0, S.battery - 0.004); if (S.t >= cur().dur) finish(); }
+  S.rtt = S.link === 'connected' ? 30 + Math.round(Math.random() * 25) : null;
+  render();
+}, 100);
+render();
+</script>
+</body>
+</html>

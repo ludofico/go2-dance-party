@@ -1,0 +1,393 @@
+{
+  "ip": "192.168.11.113",
+  "started": "2026-12-11T12:47:14",
+  "results": [
+    {
+      "move": "Hello",
+      "api_id": 1016,
+      "param": {},
+      "code": 0,
+      "duration_s": 33.49,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1016,
+              "id": 1693325058
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Stretch",
+      "api_id": 1017,
+      "param": {},
+      "code": 0,
+      "duration_s": 4.84,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1017,
+              "id": 1693359553
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Heart",
+      "api_id": 1036,
+      "param": {},
+      "code": "error",
+      "duration_s": 7.61,
+      "note": "",
+      "raw": "TimeoutError(\"No response from robot within 5s (topic: 'rt/api/sport/request', type: 'req')\")"
+    },
+    {
+      "move": "Scrape",
+      "api_id": 1029,
+      "param": {},
+      "code": "error",
+      "duration_s": 7.84,
+      "note": "",
+      "raw": "TimeoutError(\"No response from robot within 5s (topic: 'rt/api/sport/request', type: 'req')\")"
+    },
+    {
+      "move": "Content",
+      "api_id": 1020,
+      "param": {},
+      "code": 0,
+      "duration_s": 5.53,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1020,
+              "id": 1693384685
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Dance1",
+      "api_id": 1022,
+      "param": {},
+      "code": "error",
+      "duration_s": 19.34,
+      "note": "",
+      "raw": "TimeoutError(\"No response from robot within 5s (topic: 'rt/api/sport/request', type: 'req')\")"
+    },
+    {
+      "move": "Dance2",
+      "api_id": 1023,
+      "param": {},
+      "code": "error",
+      "duration_s": 48.41,
+      "note": "",
+      "raw": "TimeoutError(\"No response from robot within 5s (topic: 'rt/api/sport/request', type: 'req')\")"
+    },
+    {
+      "move": "Pose",
+      "api_id": 1028,
+      "param": {
+        "data": true
+      },
+      "code": 0,
+      "duration_s": 20.47,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1028,
+              "id": 1693588834
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Pose",
+      "api_id": 1028,
+      "param": {
+        "data": false
+      },
+      "code": 0,
+      "duration_s": 5.24,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1028,
+              "id": 1693612209
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Euler",
+      "api_id": 1007,
+      "param": {
+        "x": 0.15,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "code": 0,
+      "duration_s": 41.23,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1007,
+              "id": 1693620160
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Euler",
+      "api_id": 1007,
+      "param": {
+        "x": 0.0,
+        "y": 0.15,
+        "z": 0.0
+      },
+      "code": 0,
+      "duration_s": 3.18,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1007,
+              "id": 1693661478
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Euler",
+      "api_id": 1007,
+      "param": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.15
+      },
+      "code": 0,
+      "duration_s": 3.9,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1007,
+              "id": 1693672432
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Euler",
+      "api_id": 1007,
+      "param": {
+        "x": 0.0,
+        "y": 0.0,
+        "z": 0.0
+      },
+      "code": 0,
+      "duration_s": 1.12,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1007,
+              "id": 1693679326
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "Sit",
+      "api_id": 1009,
+      "param": {},
+      "code": 0,
+      "duration_s": 2.52,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1009,
+              "id": 1693681951
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "RiseSit",
+      "api_id": 1010,
+      "param": {},
+      "code": 0,
+      "duration_s": 1.91,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1010,
+              "id": 1693686515
+            },
+            "status": {
+              "code": 0
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "WiggleHips",
+      "api_id": 1033,
+      "param": {},
+      "code": 3203,
+      "duration_s": 4.58,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1033,
+              "id": 1693692067
+            },
+            "status": {
+              "code": 3203
+            }
+          },
+          "data": ""
+        }
+      }
+    },
+    {
+      "move": "BodyHeight",
+      "api_id": 1013,
+      "param": {
+        "data": 0.0
+      },
+      "code": 3203,
+      "duration_s": 0.74,
+      "note": "",
+      "raw": {
+        "type": "res",
+        "topic": "rt/api/sport/response",
+        "data": {
+          "header": {
+            "identity": {
+              "api_id": 1013,
+              "id": 1693698161
+            },
+            "status": {
+              "code": 3203
+            }
+          },
+          "data": ""
+        }
+      }
+    }
+  ],
+  "motion_mode": "mcf",
+  "motion_mode_raw": {
+    "type": "res",
+    "topic": "rt/api/motion_switcher/response",
+    "data": {
+      "header": {
+        "identity": {
+          "api_id": 1001,
+          "id": 1693305221
+        },
+        "status": {
+          "code": 0
+        }
+      },
+      "data": "{\"form\":\"0\",\"name\":\"mcf\"}"
+    }
+  }
+}
