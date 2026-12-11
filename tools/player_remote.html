@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+  Operator Remote for tools/player.py (ticket 'Build the Performance player').
+  The three layouts from the ticket-06 prototype (?variant=A|B|C), wired to the real player:
+  polls GET /api/state, sends POST /api/<action>. EMERGENZA = StopMove + StandDown (no Damp from the phone;
+  the Companion remote P double-press stays the hardware stop).
+-->
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Operator Remote</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0d0f12; color: #e8eaed;
+    font: 16px/1.3 -apple-system, system-ui, sans-serif; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  button:disabled { opacity: .4; }
+  #app { min-height: 100%; padding-bottom: 64px; }
+  .pill { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 99px;
+    font-size: 13px; font-weight: 600; background: #1f2937; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .ok { background: #22c55e; } .bad { background: #ef4444; } .warn { background: #f59e0b; }
+  .estop { background: #dc2626; color: #fff; font-weight: 900; letter-spacing: .05em; }
+  .estop:active { background: #991b1b; }
+  .mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, Menlo, monospace; }
+  .dim { opacity: .55; }
+  .banner { padding: 10px 14px; background: #78350f; font-weight: 700; text-align: center; }
+  .banner.bad { background: #7f1d1d; }
+  .go { background: #16a34a; } .stop { background: #374151; } .resume { background: #2563eb; }
+  .tools { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px; }
+  .tools button { padding: 10px 14px; border-radius: 10px; background: #1f2937; font-weight: 700; }
+  .bar { height: 6px; background: #1f2937; border-radius: 3px; overflow: hidden; }
+  .bar > div { height: 100%; background: #3b82f6; }
+  #switcher { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: 4px; background: #fde047; color: #111; border-radius: 99px;
+    padding: 4px; box-shadow: 0 4px 16px #0008; font-size: 13px; font-weight: 700; }
+  #switcher button { background: #111; color: #fde047; width: 34px; height: 34px; border-radius: 50%; }
+  #switcher span { padding: 0 10px; white-space: nowrap; }
+  /* A */
+  .A-top { position: sticky; top: 0; z-index: 2; }
+  .A-estop { width: 100%; height: 84px; font-size: 26px; }
+  .A-status { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #111827; }
+  .A-list { padding: 12px; display: grid; gap: 10px; }
+  .A-song { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; text-align: left;
+    padding: 14px; border-radius: 12px; background: #1a1d23; border: 2px solid transparent; }
+  .A-song.sel { border-color: #3b82f6; background: #172033; }
+  .A-song .n { font-size: 22px; font-weight: 800; opacity: .5; }
+  .A-actions { position: sticky; bottom: 64px; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; padding: 12px; background: #0d0f12; }
+  .A-actions button { height: 64px; border-radius: 12px; font-size: 20px; font-weight: 800; }
+  /* B */
+  .B { display: grid; grid-template-rows: auto 1fr 38vh; min-height: calc(100vh - 64px); }
+  .B-head { display: flex; justify-content: space-between; padding: 12px 14px; }
+  .B-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 10px; }
+  .B-nav { display: flex; align-items: center; gap: 14px; }
+  .B-nav button { width: 44px; height: 44px; border-radius: 50%; background: #1f2937; font-size: 20px; }
+  .B-title { text-align: center; min-width: 190px; }
+  .B-title b { display: block; font-size: 22px; }
+  .B-play { width: 150px; height: 150px; border-radius: 50%; font-size: 22px; font-weight: 900; }
+  .B-time { font-size: 30px; }
+  .B-estop { width: 100%; height: 100%; font-size: 40px; border-radius: 24px 24px 0 0; }
+  /* C */
+  .C { padding: 10px; display: grid; gap: 10px; }
+  .C-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .C-cell { background: #111827; border-radius: 8px; padding: 6px 8px; }
+  .C-cell small { display: block; font-size: 10px; opacity: .6; text-transform: uppercase; }
+  .C-cell b { font-size: 15px; }
+  .C-seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .C-seg button { padding: 10px 4px; border-radius: 8px; background: #1a1d23; font-size: 13px; border: 2px solid transparent; }
+  .C-seg button.sel { border-color: #3b82f6; } .C-seg button.done { opacity: .45; }
+  .C-tl { background: #111827; border-radius: 8px; padding: 10px; }
+  .C-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .C-row button { height: 56px; border-radius: 10px; font-weight: 800; }
+  .C-estop { height: 110px; border-radius: 14px; font-size: 30px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="switcher"><button id="prev">←</button><span id="vlabel"></span><button id="next">→</button></div>
+<script>
+let S = { state: 'connecting', link: 'connecting', songs: [], song: 0, done: [], t: 0, move: '—', offset_ms: 0, msg: '' };
+const post = (a, arg) => fetch(`/api/${a}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ arg }) }).then(poll);
+async function poll() {
+  try { S = await (await fetch('/api/state')).json(); } catch { S = { ...S, link: 'lost', msg: 'Mac non raggiungibile' }; }
+  render();
+}
+
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const cur = () => S.songs[S.song] || { title: '—', artist: '', bpm: 0, dur: 0 };
+const playing = () => ['playing', 'stopping', 'loading'].includes(S.state);
+const canStart = () => S.link === 'connected' && ['idle', 'done'].includes(S.state);
+const canRise = () => ['estopped', 'idle', 'done'].includes(S.state);
+const ROBOT = { idle: ['ok', 'In piedi'], done: ['ok', 'In piedi'], playing: ['warn', 'Balla'], loading: ['warn', 'Carica…'],
+  stopping: ['warn', 'Stop…'], estopped: ['bad', 'A TERRA'], link_lost: ['bad', 'LINK PERSO'],
+  resume_ready: ['warn', 'Pronto a riprendere'], connecting: ['warn', 'Connessione…'], down: ['bad', 'DISCONNESSO'] };
+const linkPill = () => `<span class="pill"><span class="dot ${S.link === 'connected' ? 'ok' : 'bad'}"></span>${S.link === 'connected' ? 'Connesso' : 'LINK PERSO'}${S.dry ? ' (dry)' : ''}</span>`;
+const robotPill = () => { const [c, l] = ROBOT[S.state] || ['warn', S.state]; return `<span class="pill"><span class="dot ${c}"></span>${l}</span>`; };
+const banner = () => S.msg ? `<div class="banner ${/PERSO|EMERG|Errore|fallita/.test(S.msg) ? 'bad' : ''}">${S.msg}</div>` : '';
+const resumeBtn = cls => S.state === 'resume_ready' ? `<button class="resume ${cls}" data-a="resume">⟲ RIPRENDI</button>` : '';
+const tools = () => `<div class="tools">
+  <button data-a="offset" data-v="-20">−20 ms</button><span class="mono">sync ${S.offset_ms >= 0 ? '+' : ''}${S.offset_ms} ms</span>
+  <button data-a="offset" data-v="20">+20 ms</button>
+  <button data-a="rise" ${canRise() ? '' : 'disabled'}>Rialza</button></div>`;
+
+function A() {
+  return `<div class="A-top"><button class="estop A-estop" data-a="estop">■ EMERGENZA</button>
+    <div class="A-status">${linkPill()} ${robotPill()}<span class="mono">${playing() ? '▶ ' : ''}${fmt(S.t)} / ${fmt(cur().dur)}</span></div>
+    ${banner()}</div>
+  <div class="A-list">${S.songs.map((s, i) => `
+    <button class="A-song ${i === S.song ? 'sel' : ''}" data-a="pick" data-v="${i}" ${playing() ? 'disabled' : ''}>
+      <span class="n">${S.done.includes(i) ? '✓' : i + 1}</span>
+      <span><b>${s.title}</b><br><small class="dim">${s.artist}</small></span>
+      <span class="mono dim">${s.bpm} BPM<br>${fmt(s.dur)}</span></button>
+    ${i === S.song && playing() ? `<div class="bar"><div style="width:${100 * S.t / (s.dur || 1)}%"></div></div><small class="dim">Move: ${S.move}</small>` : ''}`).join('')}
+  </div>${tools()}
+  <div class="A-actions">${S.state === 'resume_ready' ? resumeBtn('') :
+    `<button class="go" data-a="start" ${canStart() ? '' : 'disabled'}>▶ START</button>`}
+    <button class="stop" data-a="stop">STOP</button></div>`;
+}
+
+function B() {
+  const s = cur(), n = S.songs.length;
+  return `<div class="B">
+    <div><div class="B-head">${linkPill()} ${robotPill()}</div>${banner()}</div>
+    <div class="B-mid">
+      <div class="B-nav">
+        <button data-a="pick" data-v="${Math.max(0, S.song - 1)}" ${playing() ? 'disabled' : ''}>‹</button>
+        <div class="B-title"><small class="dim">${S.song + 1}/${n} · ${s.bpm} BPM</small><b>${s.title}</b><small class="dim">${s.artist}</small></div>
+        <button data-a="pick" data-v="${Math.min(n - 1, S.song + 1)}" ${playing() ? 'disabled' : ''}>›</button>
+      </div>
+      ${S.state === 'resume_ready' ? resumeBtn('B-play') : playing()
+        ? `<button class="B-play stop" data-a="stop">■ STOP</button>`
+        : `<button class="B-play go" data-a="start" ${canStart() ? '' : 'disabled'}>▶ START</button>`}
+      <div class="B-time mono">${fmt(S.t)} <span class="dim">/ ${fmt(s.dur)}</span></div>
+      ${tools()}
+    </div>
+    <button class="estop B-estop" data-a="estop">EMERGENZA</button></div>`;
+}
+
+function C() {
+  const s = cur();
+  return `<div class="C">
+    <div class="C-grid">
+      <div class="C-cell"><small>Link</small><b>${S.link === 'connected' ? '🟢' : '🔴'}</b></div>
+      <div class="C-cell"><small>Batt</small><b class="mono">${S.battery ?? '—'}%</b></div>
+      <div class="C-cell"><small>Robot</small><b>${(ROBOT[S.state] || ['', S.state])[1]}</b></div>
+      <div class="C-cell"><small>Sync</small><b class="mono">${S.offset_ms} ms</b></div>
+    </div>${banner()}
+    <div class="C-seg">${S.songs.map((x, i) =>
+      `<button class="${i === S.song ? 'sel' : ''} ${S.done.includes(i) ? 'done' : ''}" data-a="pick" data-v="${i}" ${playing() ? 'disabled' : ''}>${i + 1}. ${x.title}<br><small class="dim">${x.bpm} BPM · ${fmt(x.dur)}</small></button>`).join('')}</div>
+    <div class="C-tl"><div style="display:flex;justify-content:space-between"><span>Move: <b>${S.move}</b></span>
+      <span class="mono">${fmt(S.t)}/${fmt(s.dur)}</span></div>
+      <div class="bar" style="margin-top:6px"><div style="width:${100 * S.t / (s.dur || 1)}%"></div></div></div>
+    <div class="C-row">${S.state === 'resume_ready' ? resumeBtn('') :
+      `<button class="go" data-a="start" ${canStart() ? '' : 'disabled'}>▶ START</button>`}
+      <button class="stop" data-a="stop">STOP (fade)</button></div>
+    ${tools()}
+    <button class="estop C-estop" data-a="estop">EMERGENZA · A TERRA</button></div>`;
+}
+
+const VARIANTS = { A: ['Setlist', A], B: ['Split screen', B], C: ['Safety console', C] };
+const KEYS = Object.keys(VARIANTS);
+let variant = new URLSearchParams(location.search).get('variant');
+if (!VARIANTS[variant]) variant = 'A';
+function go(d) { variant = KEYS[(KEYS.indexOf(variant) + d + KEYS.length) % KEYS.length]; history.replaceState(null, '', `?variant=${variant}`); render(); }
+document.getElementById('prev').onclick = () => go(-1);
+document.getElementById('next').onclick = () => go(1);
+function render() {
+  document.getElementById('vlabel').textContent = `${variant} (${VARIANTS[variant][0]})`;
+  document.getElementById('app').innerHTML = VARIANTS[variant][1]();
+}
+// act on pointerdown: the 5 Hz re-render can swap the node mid-tap, and EMERGENZA must fire on touch
+document.getElementById('app').addEventListener('pointerdown', e => {
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  post(b.dataset.a, b.dataset.v !== undefined ? +b.dataset.v : undefined);
+});
+setInterval(poll, 200);
+poll();
+</script>
+</body>
+</html>

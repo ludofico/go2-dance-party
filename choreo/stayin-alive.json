@@ -1,0 +1,525 @@
+{
+ "song": "stayin-alive",
+ "bpm": 103.44,
+ "dance_factor": 1.0,
+ "duration_s": 249.51,
+ "start_seated": false,
+ "gain": 0.8,
+ "phrases": [
+  {
+   "t0": 2.063,
+   "t1": 11.344,
+   "level": "low",
+   "move": "circle",
+   "native": "Hello"
+  },
+  {
+   "t0": 11.344,
+   "t1": 20.625,
+   "level": "med",
+   "move": "circle4",
+   "native": null
+  },
+  {
+   "t0": 20.625,
+   "t1": 29.906,
+   "level": "med",
+   "move": "bounce",
+   "native": null
+  },
+  {
+   "t0": 29.906,
+   "t1": 39.187,
+   "level": "med",
+   "move": "circle4",
+   "native": "Stretch"
+  },
+  {
+   "t0": 39.187,
+   "t1": 48.468,
+   "level": "med",
+   "move": "bounce",
+   "native": null
+  },
+  {
+   "t0": 48.468,
+   "t1": 57.749,
+   "level": "high",
+   "move": "circlebounce",
+   "native": null
+  },
+  {
+   "t0": 57.749,
+   "t1": 67.03,
+   "level": "med",
+   "move": "circle4",
+   "native": "Content"
+  },
+  {
+   "t0": 67.03,
+   "t1": 76.311,
+   "level": "high",
+   "move": "circle2",
+   "native": null
+  },
+  {
+   "t0": 76.311,
+   "t1": 85.592,
+   "level": "high",
+   "move": "circlebounce",
+   "native": null
+  },
+  {
+   "t0": 85.592,
+   "t1": 94.873,
+   "level": "med",
+   "move": "bounce",
+   "native": "Scrape"
+  },
+  {
+   "t0": 94.873,
+   "t1": 104.154,
+   "level": "high",
+   "move": "circle2",
+   "native": null
+  },
+  {
+   "t0": 104.154,
+   "t1": 113.435,
+   "level": "high",
+   "move": "circlebounce",
+   "native": null
+  },
+  {
+   "t0": 113.435,
+   "t1": 122.716,
+   "level": "low",
+   "move": "circle",
+   "native": "Sit"
+  },
+  {
+   "t0": 122.716,
+   "t1": 131.997,
+   "level": "low",
+   "move": "circle",
+   "native": null
+  },
+  {
+   "t0": 131.997,
+   "t1": 141.278,
+   "level": "high",
+   "move": "circle2",
+   "native": null
+  },
+  {
+   "t0": 141.278,
+   "t1": 150.559,
+   "level": "high",
+   "move": "circlebounce",
+   "native": null
+  },
+  {
+   "t0": 150.559,
+   "t1": 159.84,
+   "level": "high",
+   "move": "circle2",
+   "native": null
+  },
+  {
+   "t0": 159.84,
+   "t1": 169.121,
+   "level": "med",
+   "move": "circle4",
+   "native": "Stretch"
+  },
+  {
+   "t0": 169.121,
+   "t1": 178.402,
+   "level": "high",
+   "move": "circlebounce",
+   "native": null
+  },
+  {
+   "t0": 178.402,
+   "t1": 187.683,
+   "level": "low",
+   "move": "circle",
+   "native": "Sit"
+  },
+  {
+   "t0": 187.683,
+   "t1": 196.964,
+   "level": "low",
+   "move": "circle",
+   "native": null
+  },
+  {
+   "t0": 196.964,
+   "t1": 206.245,
+   "level": "low",
+   "move": "circle",
+   "native": null
+  },
+  {
+   "t0": 206.245,
+   "t1": 215.526,
+   "level": "med",
+   "move": "bounce",
+   "native": "Stretch"
+  },
+  {
+   "t0": 215.526,
+   "t1": 224.806,
+   "level": "low",
+   "move": "circle",
+   "native": null
+  },
+  {
+   "t0": 224.806,
+   "t1": 234.087,
+   "level": "med",
+   "move": "circle4",
+   "native": null
+  },
+  {
+   "t0": 234.087,
+   "t1": 243.368,
+   "level": "low",
+   "move": "circle",
+   "native": "Heart"
+  },
+  {
+   "t0": 243.368,
+   "t1": 248.009,
+   "level": "low",
+   "move": "circle",
+   "native": null
+  }
+ ],
+ "segments": [
+  {
+   "kind": "hold",
+   "t0": 0.0,
+   "t1": 2.063
+  },
+  {
+   "kind": "native",
+   "move": "Hello",
+   "t0": 2.063,
+   "t1": 6.763
+  },
+  {
+   "kind": "hold",
+   "t0": 6.763,
+   "t1": 9.024
+  },
+  {
+   "kind": "custom",
+   "move": "circle",
+   "energy": "low",
+   "t0": 9.024,
+   "t1": 11.344,
+   "beat0": 2.063,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle4",
+   "energy": "med",
+   "t0": 11.344,
+   "t1": 20.625,
+   "beat0": 11.344,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "bounce",
+   "energy": "med",
+   "t0": 20.625,
+   "t1": 29.906,
+   "beat0": 20.625,
+   "period": 0.58
+  },
+  {
+   "kind": "native",
+   "move": "Stretch",
+   "t0": 29.906,
+   "t1": 34.306
+  },
+  {
+   "kind": "hold",
+   "t0": 34.306,
+   "t1": 34.547
+  },
+  {
+   "kind": "custom",
+   "move": "circle4",
+   "energy": "med",
+   "t0": 34.547,
+   "t1": 39.187,
+   "beat0": 29.906,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "bounce",
+   "energy": "med",
+   "t0": 39.187,
+   "t1": 48.468,
+   "beat0": 39.187,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circlebounce",
+   "energy": "high",
+   "t0": 48.468,
+   "t1": 57.749,
+   "beat0": 48.468,
+   "period": 0.58
+  },
+  {
+   "kind": "native",
+   "move": "Content",
+   "t0": 57.749,
+   "t1": 61.749
+  },
+  {
+   "kind": "hold",
+   "t0": 61.749,
+   "t1": 62.39
+  },
+  {
+   "kind": "custom",
+   "move": "circle4",
+   "energy": "med",
+   "t0": 62.39,
+   "t1": 67.03,
+   "beat0": 57.749,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle2",
+   "energy": "high",
+   "t0": 67.03,
+   "t1": 76.311,
+   "beat0": 67.03,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circlebounce",
+   "energy": "high",
+   "t0": 76.311,
+   "t1": 85.592,
+   "beat0": 76.311,
+   "period": 0.58
+  },
+  {
+   "kind": "native",
+   "move": "Scrape",
+   "t0": 85.592,
+   "t1": 92.392
+  },
+  {
+   "kind": "hold",
+   "t0": 92.392,
+   "t1": 92.553
+  },
+  {
+   "kind": "custom",
+   "move": "bounce",
+   "energy": "med",
+   "t0": 92.553,
+   "t1": 94.873,
+   "beat0": 85.592,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle2",
+   "energy": "high",
+   "t0": 94.873,
+   "t1": 104.154,
+   "beat0": 94.873,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circlebounce",
+   "energy": "high",
+   "t0": 104.154,
+   "t1": 113.435,
+   "beat0": 104.154,
+   "period": 0.58
+  },
+  {
+   "kind": "sit",
+   "t0": 113.435,
+   "t1": 122.716,
+   "rise_at": 121.436
+  },
+  {
+   "kind": "custom",
+   "move": "circle",
+   "energy": "low",
+   "t0": 122.716,
+   "t1": 131.997,
+   "beat0": 122.716,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle2",
+   "energy": "high",
+   "t0": 131.997,
+   "t1": 141.278,
+   "beat0": 131.997,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circlebounce",
+   "energy": "high",
+   "t0": 141.278,
+   "t1": 150.559,
+   "beat0": 141.278,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle2",
+   "energy": "high",
+   "t0": 150.559,
+   "t1": 159.84,
+   "beat0": 150.559,
+   "period": 0.58
+  },
+  {
+   "kind": "native",
+   "move": "Stretch",
+   "t0": 159.84,
+   "t1": 164.24
+  },
+  {
+   "kind": "hold",
+   "t0": 164.24,
+   "t1": 164.48
+  },
+  {
+   "kind": "custom",
+   "move": "circle4",
+   "energy": "med",
+   "t0": 164.48,
+   "t1": 169.121,
+   "beat0": 159.84,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circlebounce",
+   "energy": "high",
+   "t0": 169.121,
+   "t1": 178.402,
+   "beat0": 169.121,
+   "period": 0.58
+  },
+  {
+   "kind": "sit",
+   "t0": 178.402,
+   "t1": 187.683,
+   "rise_at": 186.403
+  },
+  {
+   "kind": "custom",
+   "move": "circle",
+   "energy": "low",
+   "t0": 187.683,
+   "t1": 196.964,
+   "beat0": 187.683,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle",
+   "energy": "low",
+   "t0": 196.964,
+   "t1": 206.245,
+   "beat0": 196.964,
+   "period": 0.58
+  },
+  {
+   "kind": "native",
+   "move": "Stretch",
+   "t0": 206.245,
+   "t1": 210.645
+  },
+  {
+   "kind": "hold",
+   "t0": 210.645,
+   "t1": 210.885
+  },
+  {
+   "kind": "custom",
+   "move": "bounce",
+   "energy": "med",
+   "t0": 210.885,
+   "t1": 215.526,
+   "beat0": 206.245,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle",
+   "energy": "low",
+   "t0": 215.526,
+   "t1": 224.806,
+   "beat0": 215.526,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle4",
+   "energy": "med",
+   "t0": 224.806,
+   "t1": 234.087,
+   "beat0": 224.806,
+   "period": 0.58
+  },
+  {
+   "kind": "native",
+   "move": "Heart",
+   "t0": 234.087,
+   "t1": 240.087
+  },
+  {
+   "kind": "hold",
+   "t0": 240.087,
+   "t1": 241.048
+  },
+  {
+   "kind": "custom",
+   "move": "circle",
+   "energy": "low",
+   "t0": 241.048,
+   "t1": 243.368,
+   "beat0": 234.087,
+   "period": 0.58
+  },
+  {
+   "kind": "custom",
+   "move": "circle",
+   "energy": "low",
+   "t0": 243.368,
+   "t1": 248.009,
+   "beat0": 243.368,
+   "period": 0.58
+  },
+  {
+   "kind": "hold",
+   "t0": 248.009,
+   "t1": 249.51
+  }
+ ]
+}
