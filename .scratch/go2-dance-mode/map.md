@@ -35,11 +35,13 @@ Today (2026-12-11) the Go2 EDU performs 3 full Preset Songs without intervention
 - [Host topology and audio clock sync](issues/07-host-topology.md): Mac + WebRTC LocalSTA on today's Wi-Fi; wired speaker; audio playback position is master clock with dynamic DAC↔Mac-clock anchoring; one Python process (WebRTC + audio + Flask remote).
 - [Choreography generator rules and Override format](issues/09-choreography-generator.md): 4-bar Phrases, song-relative energy terciles → Custom Move per level, Native Moves as opener/closer/fillers (Scrape, Content once per song), Sit on breaks; deterministic; `choreo/<song>.json` + `.overrides.toml`.
 - [Beat Maps for the 3 Song Edits](issues/14-beat-maps.md): 4 full songs mapped (103.4 / 116.0 / 125.6 / 150.1 BPM), lock points, energy per beat; downbeat phase to confirm at rehearsal; Song Edits later.
+- [Safety envelope](issues/10-safety-envelope.md): P remote = hardware stop; phone STOP / EMERGENCY (StandDown); link loss detected in 0.5 s → pause, auto-reconnect, resume only on Operator confirm; 1.5 m zone; whitelist + rate/amplitude limits, show gain 0.8; pre-show checklist.
+- [Beat alignment calibration](issues/11-beat-alignment.md): lead_euler 0.15 s, lead_native 0; one global sync offset tuned live from the phone (±20 ms); Native Moves must fit their Phrase; 75 % songs keep Phrase/Native on real bars.
 - [Offline beat and energy analysis on macOS](issues/02-beat-energy-analysis.md): librosa primary (4th-beat downbeat heuristic), beat_this fallback for real downbeats.
 
 ## Not yet specified
 
-- Rehearsal / show protocol (pre-flight checks, positioning, who holds the remote).
+- Rehearsal protocol (run order, what to watch, how to tune gain/lead between runs).
 
 ## Out of scope
 

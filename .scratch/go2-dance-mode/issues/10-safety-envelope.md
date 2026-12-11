@@ -1,7 +1,7 @@
 # Safety envelope
 
 Type: grilling
-Status: open
+Status: resolved
 Blocked by: 07
 Map: [Go2 Dance Mode](../map.md)
 
@@ -13,3 +13,35 @@ Given the chosen topology: how does the phone E-stop reach the robot, what heart
 
 - 2026-12-11: Companion remote P double-press works while WebRTC is connected (robot went Down from standing).
 - 2026-12-11: Custom Move speed limit needed: Euler peak angular rate ~4.7 rad/s (circle2 high @126) caused a rear-right leg balance loss; ~2 rad/s stable. Prototype now clamps every axis to ≤2.5 rad/s — the show player must enforce an equivalent limit.
+
+## Answer
+
+**Hardware stop**: Companion remote **P double-press** (cycles Down → Damped → Stand up; works while WebRTC is connected) stays in the Operator's hand at all times. It is the only path to Damp.
+
+**Phone buttons (Operator Remote)**
+- **STOP**: music fades over 1 s, body eased to neutral, Pose off, BalanceStand (robot stands still).
+- **EMERGENCY** (big, red): music stops instantly, `StopMove`, then **StandDown** (controlled lie-down). No `Damp` from the phone (abrupt collapse).
+
+**Robot link loss (Mac ↔ robot)**
+- Detected in **~0.5 s**: no `rt/lf/sportmodestate` sample (20 Hz) for 0.5 s ⇒ link lost (heartbeat timeout as a backstop).
+- Music pauses with a 0.3 s fade. The robot keeps its last pose or finishes a running Native Move (≤ 6.8 s); Operator uses P if needed.
+- Auto-reconnect attempts for 30 s. On reconnect: Euler 0, Pose off, BalanceStand.
+- Phone shows **RESUME**; **only on Operator confirmation** music + Choreography restart together from the **start of the interrupted Phrase**, clock re-anchored to audio. Never auto-resumes.
+
+**Phone link loss**: show continues (phone is only a remote; no dead-man switch).
+
+**Area**: clear zone **1.5 m radius** taped on the floor, crowd outside. No translation commands in the show (`Move` forbidden). Operator re-centres the robot between songs if Scrape/Content drifted it.
+
+**Hard limits in the player** (not overridable by files or Overrides)
+- Command **whitelist**: Library Moves + Pose, Euler, BalanceStand, StopMove, StandUp, StandDown, Sit/RiseSit. No jumps, flips, pounces, Move, Damp.
+- Combined body angular speed ≤ 2.5 rad/s; circle2 ≤ 1.8 rad/s.
+- Amplitude caps roll 0.72 / pitch 0.54 / yaw 0.72 rad.
+- **Show gain 0.8** by default (rear-right-leg balance losses); raise only after a clean rehearsal.
+
+**Pre-show checklist** (to print in the player README)
+1. Battery ≥ 60 % (4 full songs ≈ 16 min of dancing).
+2. Flat, **non-slippery** floor.
+3. Unitree app closed; Companion remote on; test P double-press.
+4. Speaker wired to the Mac; volume checked.
+5. Mac and phone on the show Wi-Fi; remote page open.
+6. Zone taped and clear.

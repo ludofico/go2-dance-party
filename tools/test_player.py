@@ -1,0 +1,55 @@
+"""Simulate full Performances in dry mode and check the safety invariants.
+
+    PYTHONPATH=tools .venv/bin/python tools/test_player.py   # from the repo root
+"""
+
+import json
+import math
+
+import numpy as np
+
+import player as P
+
+SPORT_IDS = {v: k for k, v in P.CMD.items()}
+
+
+class Recorder(P.DryConn):
+    def __init__(self):
+        super().__init__()
+        self.log = []
+
+    def publish_without_callback(self, topic, data=None, msg_type=None):
+        name = SPORT_IDS[data["header"]["identity"]["api_id"]]
+        self.log.append((self.t, name, json.loads(data["parameter"]) if data["parameter"] else None))
+
+
+for song in P.SONGS:
+    pl = P.Player(None, None, dry=True)
+    pl.conn = rec = Recorder()
+    pl.ch = json.load(open(f"choreo/{song['id']}.json"))
+    pl.t0s = [s["t0"] for s in pl.ch["segments"]]
+    sim = {"t": 0.0}
+    pl.audio.song_time = lambda now: sim["t"]
+    pl.audio.finished = False
+    pl.state, pl.seg_i = "playing", 0
+    while pl.state == "playing":
+        rec.t = sim["t"]
+        pl.tick()
+        sim["t"] += 1 / P.RATE
+    pose, prev, eulers, natives = False, np.zeros(3), 0, []
+    for t, name, param in rec.log:
+        if name == "Pose":
+            pose, prev = param["data"], np.zeros(3)
+        elif name == "Euler":
+            assert pose, f"{song['id']}: Euler outside Pose mode at {t:.2f}"
+            v = np.array([param["x"], param["y"], param["z"]])
+            assert np.all(np.abs(v) <= P.CAPS + 1e-6), (t, v)
+            assert np.linalg.norm(v - prev) * P.RATE <= P.MAX_RATE + 0.05, (t, v, prev)
+            prev, eulers = v, eulers + 1
+        else:
+            assert P.CMD[name] in P.ALLOWED
+            if name not in ("BalanceStand",):
+                assert not pose or name == "RiseSit", f"{name} sent in Pose mode at {t:.2f}"
+                natives.append(name)
+    assert pl.state == "done" and rec.log[-1][1] == "BalanceStand"
+    print(f"{song['id']:13} ok  euler frames {eulers:5d}  commands {' '.join(natives)}")
