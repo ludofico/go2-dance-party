@@ -1,0 +1,72 @@
+[
+ {
+  "t0": 0.0,
+  "t1": 61.1,
+  "energy": 0.37,
+  "level": "low",
+  "trend": "crescendo"
+ },
+ {
+  "t0": 61.1,
+  "t1": 66.7,
+  "energy": 0.65,
+  "level": "low",
+  "trend": "steady"
+ },
+ {
+  "t0": 66.7,
+  "t1": 161.5,
+  "energy": 0.72,
+  "level": "med",
+  "trend": "steady"
+ },
+ {
+  "t0": 161.5,
+  "t1": 176.7,
+  "energy": 0.87,
+  "level": "high",
+  "trend": "decrescendo"
+ },
+ {
+  "t0": 176.7,
+  "t1": 220.3,
+  "energy": 0.75,
+  "level": "med",
+  "trend": "steady"
+ },
+ {
+  "t0": 220.3,
+  "t1": 224.7,
+  "energy": 0.46,
+  "level": "low",
+  "trend": "decrescendo"
+ },
+ {
+  "t0": 224.7,
+  "t1": 233.1,
+  "energy": 0.21,
+  "level": "low",
+  "trend": "decrescendo"
+ },
+ {
+  "t0": 233.1,
+  "t1": 236.3,
+  "energy": 0.08,
+  "level": "low",
+  "trend": "decrescendo"
+ },
+ {
+  "t0": 236.3,
+  "t1": 238.7,
+  "energy": 0.04,
+  "level": "low",
+  "trend": "decrescendo"
+ },
+ {
+  "t0": 238.7,
+  "t1": 242.9,
+  "energy": 0.01,
+  "level": "low",
+  "trend": "decrescendo"
+ }
+]

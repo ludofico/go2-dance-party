@@ -24,6 +24,7 @@ import numpy as np
 # Native Move durations measured on the robot (Mac hello-world), seconds.
 NATIVE_S = {"Hello": 4.7, "Stretch": 4.4, "Content": 4.0, "Heart": 6.0, "Scrape": 6.8}
 SIT_S, RISESIT_S = 1.2, 0.7
+NATIVE_SETTLE = 0.4  # the player fires Native Moves this long after their segment start (see player.py)
 POOLS = {"low": ["circle"], "med": ["circle4", "bounce"], "high": ["circlebounce", "circle2"]}
 STORY_CUSTOM = {"look", "play_bow", "head_tilt", "bell", "wiggle", "bounce_half", "sniff", "shake", "sway",
                 "circle4", "circlebounce", "circle", "bounce", "circle2"}
@@ -154,7 +155,7 @@ def story(bm, st):
     Before the beat lock there is no grid: Custom Moves run on a free 1 s beat and nothing is snapped.
     """
     period = 60.0 / bm["bpm"]
-    factor = FAST_FACTOR if bm["bpm"] > FAST_BPM else 1.0
+    factor = st.get("dance_factor", FAST_FACTOR if bm["bpm"] > FAST_BPM else 1.0)
     lock, end = bm["lock_s"], bm["duration_s"]
     bars = [t for t in bm["beats_s"][bm["downbeat_index"]::4] if t >= lock - 0.05]
     song_bar, free_beat = 4 * period, period / factor  # the intro moves on the same pulse as the dance
@@ -164,6 +165,16 @@ def story(bm, st):
 
     def snap(t):  # next bar line at or after t once locked
         return next((b for b in bars if b >= t - 0.05), t) if locked(t) else t
+
+    beat_t, beat_e = np.array(bm["beats_s"]), np.array(bm["energy_per_beat"])
+    e_lo, e_hi = np.quantile(beat_e[beat_t >= lock], [1 / 3, 2 / 3])
+
+    def level(t0, t1, wanted):  # "auto": follow the music's energy over the segment
+        if wanted != "auto":
+            return wanted
+        e = beat_e[(beat_t >= t0) & (beat_t < t1)]
+        e = float(e.mean()) if e.size else 0.0
+        return "low" if e <= e_lo else "med" if e <= e_hi else "high"
 
     n = len(st["parts"])
     edges = [0.0] + [snap(end * k / n) for k in range(1, n)] + [end]
@@ -178,17 +189,19 @@ def story(bm, st):
         closer = next((st_[0] for st_ in part["steps"] if st_[1:2] == ["end"]), None)
         close_t = p_end
         if closer:
-            close_t = max([b for b in bars if b <= p_end - NATIVE_S[closer]] or [p_end - NATIVE_S[closer]])
+            room = NATIVE_SETTLE + NATIVE_S[closer]
+            close_t = max([b for b in bars if b <= p_end - room] or [p_end - room])
         for step in part["steps"]:
             move, arg = step[0], (step[1] if len(step) > 1 else None)
             energy = step[2] if len(step) > 2 else part["energy"]
             if arg == "end":
-                segs.append({"kind": "native", "move": move, "t0": close_t, "t1": close_t + NATIVE_S[move]})
+                segs.append({"kind": "native", "move": move, "t0": close_t,
+                             "t1": close_t + NATIVE_SETTLE + NATIVE_S[move]})
                 continue
             if move == "wait":
                 t += arg
             elif move in NATIVE_S or move == "RiseSit":
-                dur = NATIVE_S.get(move, RISESIT_S)
+                dur = NATIVE_SETTLE + NATIVE_S.get(move, RISESIT_S)
                 if t + dur > close_t:
                     print(f"  ! {part['name']}: no room for {move} at {t:.1f}s, skipped")
                     continue
@@ -209,7 +222,8 @@ def story(bm, st):
                 t1 = min(t1, close_t)
                 if t1 - t < 0.5:
                     continue
-                segs.append({"kind": "custom", "move": move, "energy": energy, "t0": t, "t1": t1, "beat0": t,
+                segs.append({"kind": "custom", "move": move, "energy": level(t, t1, energy), "t0": t, "t1": t1,
+                             "beat0": t,
                              "period": period / factor if locked(t) else free_beat})
                 t = snap(t1)
     r = lambda v: round(float(v), 3)

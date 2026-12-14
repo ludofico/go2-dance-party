@@ -43,6 +43,7 @@ ENERGY = {"low": 0.65, "med": 0.85, "high": 1.0}  # raised: 0.4/0.7 read as impe
 MAX_RATE, MOVE_MAX_RATE = 2.5, {"circle2": 1.8}   # combined body angular speed (rad/s)
 LEAD_EULER, LEAD_NATIVE = 0.15, 0.0               # seconds (ticket 'Beat alignment')
 LINK_TIMEOUT, RECONNECT_S = 0.5, 30.0
+NATIVE_SETTLE = 0.4  # s after Pose off / a turn before a Native Move, else the robot ignores it (Hello skipped)
 TURN_MAX_RATE, TURN_K, LEAD_TURN = 1.5, 1.5, 0.04  # in-place turns: rad/s cap, IMU gain (1/s), lead (spin_sync)
 RISESIT_S = 0.7
 ALLOWED = {CMD[k] for k in ("Hello", "Stretch", "Content", "Heart", "Scrape", "Sit", "RiseSit", "Pose",
@@ -102,7 +103,7 @@ class Audio:
         self.y, self.sr, self.pos = None, 44100, 0
         self.gain, self.step, self.paused, self.finished = 1.0, 0.0, True, False
         self.anchor = None  # (song seconds of the buffer's first sample, Mac monotonic when it hits the DAC)
-        self.stream, self.mute = None, False
+        self.stream, self.mute, self.underflows = None, False, 0
 
     def load(self, path):
         y, sr = librosa.load(path, sr=44100, mono=False)
@@ -113,8 +114,10 @@ class Audio:
         self.pos, self.gain, self.step = int(t * self.sr), 1.0, 0.0
         self.anchor, self.paused, self.finished = None, False, False
         if self.stream is None:
-            self.stream = sd.OutputStream(samplerate=self.sr, channels=2, dtype="float32",
-                                          latency="low", callback=self._callback)
+            # big buffer: "low" latency underran (clicks) while the GIL was busy with WebRTC; the DAC-time
+            # anchor below already compensates the extra latency, so sync is unaffected
+            self.stream = sd.OutputStream(samplerate=self.sr, channels=2, dtype="float32", blocksize=2048,
+                                          latency="high", callback=self._callback)
             self.stream.start()
 
     def fade(self, seconds):
@@ -127,6 +130,8 @@ class Audio:
         return t0 if self.paused else t0 + (now - m0)
 
     def _callback(self, out, frames, ti, status):
+        if status.output_underflow:
+            self.underflows += 1
         if self.paused or self.y is None:
             out.fill(0)
             return
@@ -298,10 +303,10 @@ class Player:
             self.set_pose(True)
         elif k == "native":
             self.set_pose(False)
-            self.fire(s["move"])
+            self.pending.append((s["t0"] + NATIVE_SETTLE, s["move"]))
         elif k == "sit":
             self.set_pose(False)
-            self.fire("Sit")
+            self.pending.append((s["t0"] + NATIVE_SETTLE, "Sit"))
             self.pending.append((s["rise_at"], "RiseSit"))
         elif k == "sit_rise":
             self.pending.append((s["t1"] - RISESIT_S, "RiseSit"))
@@ -384,6 +389,8 @@ class Player:
         self.turning = None
 
     def finish(self):
+        if self.audio.underflows:
+            logging.warning("audio underflows during the song: %d", self.audio.underflows)
         if self.turning:
             self.end_turn()
         self.set_pose(False)

@@ -2,6 +2,7 @@
  "song": "all-i-want",
  "start_seated": true,
  "gain": 1.0,
+ "dance_factor": 1.0,
  "parts": [
   {
    "name": "Waking up",
@@ -36,7 +37,7 @@
   },
   {
    "name": "What's this song?!",
-   "energy": "med",
+   "energy": "auto",
    "steps": [
     [
      "Hello"
@@ -61,7 +62,7 @@
   },
   {
    "name": "Curiosity",
-   "energy": "med",
+   "energy": "auto",
    "steps": [
     [
      "Hello"
@@ -93,7 +94,7 @@
   },
   {
    "name": "Party",
-   "energy": "high",
+   "energy": "auto",
    "steps": [
     [
      "Hello"
@@ -117,7 +118,7 @@
   },
   {
    "name": "Goodbye",
-   "energy": "low",
+   "energy": "auto",
    "steps": [
     [
      "Hello"

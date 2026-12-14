@@ -1,7 +1,7 @@
 {
  "song": "all-i-want",
  "bpm": 150.14,
- "dance_factor": 0.5,
+ "dance_factor": 1.0,
  "duration_s": 242.869,
  "start_seated": true,
  "gain": 1.0,
@@ -17,7 +17,7 @@
   {
    "t0": 48.574,
    "t1": 98.685,
-   "level": "med",
+   "level": "auto",
    "move": null,
    "native": null,
    "name": "What's this song?!"
@@ -25,7 +25,7 @@
   {
    "t0": 98.685,
    "t1": 146.68,
-   "level": "med",
+   "level": "auto",
    "move": null,
    "native": null,
    "name": "Curiosity"
@@ -33,7 +33,7 @@
   {
    "t0": 146.68,
    "t1": 194.676,
-   "level": "high",
+   "level": "auto",
    "move": null,
    "native": null,
    "name": "Party"
@@ -41,7 +41,7 @@
   {
    "t0": 194.676,
    "t1": 242.869,
-   "level": "low",
+   "level": "auto",
    "move": null,
    "native": null,
    "name": "Goodbye"
@@ -52,46 +52,46 @@
    "kind": "native",
    "move": "RiseSit",
    "t0": 1.0,
-   "t1": 1.7
+   "t1": 2.1
   },
   {
    "kind": "native",
    "move": "Hello",
-   "t0": 2.0,
-   "t1": 6.7
+   "t0": 2.4,
+   "t1": 7.5
   },
   {
    "kind": "custom",
    "move": "look",
    "energy": "low",
-   "t0": 7.0,
-   "t1": 22.985,
-   "beat0": 7.0,
-   "period": 0.799
+   "t0": 7.8,
+   "t1": 15.793,
+   "beat0": 7.8,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "play_bow",
    "energy": "low",
-   "t0": 22.985,
-   "t1": 29.379,
-   "beat0": 22.985,
-   "period": 0.799
+   "t0": 15.793,
+   "t1": 18.99,
+   "beat0": 15.793,
+   "period": 0.4
   },
   {
    "kind": "native",
    "move": "Stretch",
-   "t0": 29.379,
-   "t1": 33.779
+   "t0": 18.99,
+   "t1": 23.79
   },
   {
    "kind": "custom",
    "move": "look",
    "energy": "low",
-   "t0": 34.079,
+   "t0": 24.09,
    "t1": 48.574,
-   "beat0": 34.079,
-   "period": 0.799
+   "beat0": 24.09,
+   "period": 0.4
   },
   {
    "kind": "turn",
@@ -104,16 +104,16 @@
    "kind": "native",
    "move": "Hello",
    "t0": 50.172,
-   "t1": 54.872
+   "t1": 55.272
   },
   {
    "kind": "custom",
    "move": "head_tilt",
-   "energy": "med",
-   "t0": 55.172,
+   "energy": "low",
+   "t0": 55.572,
    "t1": 61.904,
-   "beat0": 55.172,
-   "period": 0.799
+   "beat0": 55.572,
+   "period": 0.4
   },
   {
    "kind": "custom",
@@ -122,7 +122,7 @@
    "t0": 61.904,
    "t1": 74.692,
    "beat0": 61.904,
-   "period": 0.799
+   "period": 0.4
   },
   {
    "kind": "custom",
@@ -131,7 +131,7 @@
    "t0": 74.699,
    "t1": 87.487,
    "beat0": 74.699,
-   "period": 0.799
+   "period": 0.4
   },
   {
    "kind": "custom",
@@ -140,7 +140,7 @@
    "t0": 87.493,
    "t1": 98.685,
    "beat0": 87.493,
-   "period": 0.799
+   "period": 0.4
   },
   {
    "kind": "turn",
@@ -153,58 +153,58 @@
    "kind": "native",
    "move": "Hello",
    "t0": 100.287,
-   "t1": 104.987
+   "t1": 105.387
   },
   {
    "kind": "custom",
    "move": "sniff",
-   "energy": "med",
-   "t0": 105.094,
-   "t1": 111.488,
-   "beat0": 105.094,
-   "period": 0.799
+   "energy": "low",
+   "t0": 106.696,
+   "t1": 113.09,
+   "beat0": 106.696,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "head_tilt",
    "energy": "med",
-   "t0": 111.479,
-   "t1": 117.873,
-   "beat0": 111.479,
-   "period": 0.799
+   "t0": 113.081,
+   "t1": 119.475,
+   "beat0": 113.081,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "circle4",
-   "energy": "med",
-   "t0": 117.888,
-   "t1": 124.282,
-   "beat0": 117.888,
-   "period": 0.799
+   "energy": "low",
+   "t0": 119.49,
+   "t1": 125.884,
+   "beat0": 119.49,
+   "period": 0.4
   },
   {
    "kind": "sit",
-   "t0": 124.273,
-   "t1": 127.47,
-   "rise_at": 126.77
+   "t0": 125.875,
+   "t1": 129.072,
+   "rise_at": 128.372
   },
   {
    "kind": "custom",
    "move": "shake",
    "energy": "med",
-   "t0": 127.478,
-   "t1": 129.077,
-   "beat0": 127.478,
-   "period": 0.799
+   "t0": 129.08,
+   "t1": 130.679,
+   "beat0": 129.08,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "circle4",
    "energy": "med",
-   "t0": 129.08,
+   "t0": 130.682,
    "t1": 146.68,
-   "beat0": 129.08,
-   "period": 0.799
+   "beat0": 130.682,
+   "period": 0.4
   },
   {
    "kind": "turn",
@@ -217,40 +217,40 @@
    "kind": "native",
    "move": "Hello",
    "t0": 148.283,
-   "t1": 152.983
+   "t1": 153.383
   },
   {
    "kind": "custom",
    "move": "wiggle",
-   "energy": "high",
-   "t0": 153.066,
-   "t1": 159.46,
-   "beat0": 153.066,
-   "period": 0.799
+   "energy": "med",
+   "t0": 154.668,
+   "t1": 161.062,
+   "beat0": 154.668,
+   "period": 0.4
   },
   {
    "kind": "native",
    "move": "Content",
-   "t0": 159.475,
-   "t1": 163.475
+   "t0": 161.077,
+   "t1": 165.477
   },
   {
    "kind": "custom",
    "move": "bell",
    "energy": "high",
-   "t0": 164.281,
-   "t1": 177.069,
-   "beat0": 164.281,
-   "period": 0.799
+   "t0": 165.86,
+   "t1": 178.648,
+   "beat0": 165.86,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "circlebounce",
-   "energy": "high",
-   "t0": 177.075,
+   "energy": "med",
+   "t0": 178.654,
    "t1": 194.676,
-   "beat0": 177.075,
-   "period": 0.799
+   "beat0": 178.654,
+   "period": 0.4
   },
   {
    "kind": "turn",
@@ -263,49 +263,49 @@
    "kind": "native",
    "move": "Hello",
    "t0": 196.255,
-   "t1": 200.955
+   "t1": 201.355
   },
   {
    "kind": "custom",
    "move": "sway",
-   "energy": "low",
-   "t0": 201.062,
-   "t1": 213.85,
-   "beat0": 201.062,
-   "period": 0.799
+   "energy": "med",
+   "t0": 202.664,
+   "t1": 215.452,
+   "beat0": 202.664,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "look",
-   "energy": "low",
-   "t0": 213.856,
-   "t1": 220.25,
-   "beat0": 213.856,
-   "period": 0.799
+   "energy": "med",
+   "t0": 215.458,
+   "t1": 221.852,
+   "beat0": 215.458,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "play_bow",
    "energy": "low",
-   "t0": 220.264,
-   "t1": 223.461,
-   "beat0": 220.264,
-   "period": 0.799
+   "t0": 221.867,
+   "t1": 225.064,
+   "beat0": 221.867,
+   "period": 0.4
   },
   {
    "kind": "custom",
    "move": "sway",
    "energy": "low",
-   "t0": 223.469,
+   "t0": 225.048,
    "t1": 236.263,
-   "beat0": 223.469,
-   "period": 0.799
+   "beat0": 225.048,
+   "period": 0.4
   },
   {
    "kind": "native",
    "move": "Heart",
    "t0": 236.263,
-   "t1": 242.263
+   "t1": 242.663
   }
  ],
  "story": true
