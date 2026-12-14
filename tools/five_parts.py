@@ -91,6 +91,8 @@ async def run(p, song, lead):
     events = sorted((t + off, name, param) for part in p["parts"] for t, _, _, acts in part["items"]
                     for off, name, param in acts)
     turns = [part["turn"] for part in p["parts"] if part["turn"]]
+    audio = Audio()
+    audio.load(f"assets/songs/{song}.mp3")  # decode before connecting: a busy loop starves the WebRTC session
     conn = UnitreeWebRTCConnection(WebRTCConnectionMethod.LocalSTA, ip=ip, aes_128_key=key)
     await conn.connect()
     imu = {"yaw": None, "t": 0.0, "n": 0, "msgs": 0}
@@ -112,8 +114,6 @@ async def run(p, song, lead):
         await conn.disconnect()
         sys.exit(f"No IMU state from the robot in 3 s (state messages seen: {imu['msgs']}).")
     print(f"robot state OK ({imu['n']} samples so far)")
-    audio = Audio()
-    await asyncio.to_thread(audio.load, f"assets/songs/{song}.mp3")
     audio.start(max(0.0, p["start"] - 2 * p["bar"]))  # two bars of pre-roll
     heading, last, i, turning = 0.0, None, 0, None
     try:
