@@ -75,7 +75,7 @@ HEADING_JUMP_MAX = 0.2               # rad per sample: Move ≤ 1.5 rad/s gives 
 RISESIT_S = 0.7
 ALLOWED = {CMD[k] for k in ("Hello", "Stretch", "Content", "Heart", "Scrape", "Sit", "RiseSit", "Pose",
                             "Euler", "BalanceStand", "StopMove", "StandUp", "StandDown",
-                            "Move")}  # Move only from turn segments, yaw only, |z| <= TURN_MAX_RATE
+                            "Move", "RecoveryStand")}  # Move only from turn segments, yaw only, |z| <= TURN_MAX_RATE
 CFG = Path("choreo/show.json")  # {"sync_offset_ms": 0}
 ACC_MAX = accel_limits(CAPS)  # ≈ [14.5, 15.6, 10] rad/s² — bell before the fall needed ~44
 TAP_W = 0.4        # s, width of a bell tap (= the minimum gap between taps)
@@ -322,6 +322,16 @@ class Player:
             await asyncio.sleep(2)
             self.fire("BalanceStand")
             self.state, self.msg = "idle", ""
+        elif name == "reset" and self.state in ("idle", "done", "estopped", "down"):
+            # firmware recovery (works from lying on a side), then neutral stand; facing now = the new front
+            self.msg = "Reset posizione in corso…"
+            self.turning, self.move_z = None, 0.0
+            self.set_pose(False)
+            self.fire("RecoveryStand")
+            await asyncio.sleep(3)
+            self.fire("BalanceStand")
+            self.heading, self.yaw, self.prev, self.vel = 0.0, None, np.zeros(3), np.zeros(3)
+            self.state, self.msg = "idle", "Posizione resettata: questa direzione è il nuovo fronte"
         elif name == "resume" and self.state == "resume_ready":
             self.play_from(self.resume_t)
             self.msg = ""

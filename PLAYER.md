@@ -38,6 +38,8 @@ PYTHONPATH=tools .venv/bin/python tools/test_player.py
 
 - **START / STOP**: STOP fades the music and leaves the robot standing.
 - **EMERGENZA**: music cut, StopMove, StandDown. **Rialza** stands it up again.
+- **Reset posizione** (not while dancing): RecoveryStand (also from lying on a side), neutral stand, and the
+  direction the robot faces becomes the new front for the show's turns.
 - **RIPRENDI** appears after a robot link loss + reconnect; restarts from the interrupted Phrase. Never automatic.
 - **−20 / +20 ms**: sync offset (saved in `choreo/show.json`). Raise it if the robot is late on the beat.
 

@@ -91,6 +91,7 @@ const cur = () => S.songs[S.song] || { title: '—', artist: '', bpm: 0, dur: 0 
 const playing = () => ['playing', 'stopping', 'loading'].includes(S.state);
 const canStart = () => S.link === 'connected' && ['idle', 'done'].includes(S.state);
 const canRise = () => ['estopped', 'idle', 'done'].includes(S.state);
+const canReset = () => ['estopped', 'idle', 'done', 'down'].includes(S.state);
 const ROBOT = { idle: ['ok', 'In piedi'], done: ['ok', 'In piedi'], playing: ['warn', 'Balla'], loading: ['warn', 'Carica…'],
   stopping: ['warn', 'Stop…'], estopped: ['bad', 'A TERRA'], link_lost: ['bad', 'LINK PERSO'],
   resume_ready: ['warn', 'Pronto a riprendere'], connecting: ['warn', 'Connessione…'], down: ['bad', 'DISCONNESSO'] };
@@ -101,7 +102,8 @@ const resumeBtn = cls => S.state === 'resume_ready' ? `<button class="resume ${c
 const tools = () => `<div class="tools">
   <button data-a="offset" data-v="-20">−20 ms</button><span class="mono">sync ${S.offset_ms >= 0 ? '+' : ''}${S.offset_ms} ms</span>
   <button data-a="offset" data-v="20">+20 ms</button>
-  <button data-a="rise" ${canRise() ? '' : 'disabled'}>Rialza</button></div>`;
+  <button data-a="rise" ${canRise() ? '' : 'disabled'}>Rialza</button>
+  <button data-a="reset" ${canReset() ? '' : 'disabled'}>⟲ Reset posizione</button></div>`;
 
 function A() {
   return `<div class="A-top"><button class="estop A-estop" data-a="estop">■ EMERGENZA</button>
