@@ -25,7 +25,7 @@ SIT_S, RISESIT_S = 1.2, 0.7
 POOLS = {"low": ["circle"], "med": ["circle4", "bounce"], "high": ["circlebounce", "circle2"]}
 CUSTOM = {m for pool in POOLS.values() for m in pool}
 FILLER_GAP = 3  # at most one filler Native Move every 3 Phrases
-FAST_BPM, FAST_FACTOR = 130, 0.75  # songs above 130 BPM dance at 75 % tempo
+FAST_BPM, FAST_FACTOR = 130, 0.5  # songs above 130 BPM dance at half tempo (Operator choice, was 75 %)
 FREE_MIN_S = 15.0  # a lock later than this means a Free Section (rubato intro), not tracker noise
 
 

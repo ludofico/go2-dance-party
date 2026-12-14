@@ -38,3 +38,4 @@ How does the generator turn Beat Map + Energy Curve into a Choreography: energy 
 
 - 2026-12-11 (4th song, 150 BPM): **Fast songs (>130 BPM) dance at 75 % tempo**, not half: dance tempo = 0.75 × song BPM (150 → 112.5), so 3 dance beats = 4 song beats; bar starts stay aligned, Phrase = 16 song beats = 12 dance beats. Consequence to verify on the robot: beat-accent Moves (bounce) land on the song beat only once per bar (triplet feel).
 - **Free Section** before the Beat Map's `lock_s` (rubato intro): no beat-locked Moves. For All I Want: start seated → RiseSit → Hello → circle *low* free-running (own slow tempo) → lock to the beat grid at `lock_s` (61.1 s), entering at the next bar start.
+- 2026-12-14: Operator changed fast songs (>130 BPM) from 75 % to **50 % dance tempo** (All I Want: dance beat 0.8 s = 2 song beats). Bounce now lands on every other song beat.
