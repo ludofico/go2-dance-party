@@ -93,16 +93,25 @@ async def run(p, song, lead):
     turns = [part["turn"] for part in p["parts"] if part["turn"]]
     conn = UnitreeWebRTCConnection(WebRTCConnectionMethod.LocalSTA, ip=ip, aes_128_key=key)
     await conn.connect()
-    imu = {"yaw": None, "t": 0.0}
+    imu = {"yaw": None, "t": 0.0, "n": 0, "msgs": 0}
 
     def on_state(msg):
+        imu["msgs"] += 1
         rpy = ((msg.get("data") or {}).get("imu_state") or {}).get("rpy")
         if rpy:
-            imu["yaw"], imu["t"] = rpy[2], time.monotonic()
+            imu["yaw"], imu["t"], imu["n"] = rpy[2], time.monotonic(), imu["n"] + 1
 
     conn.datachannel.pub_sub.subscribe(RTC_TOPIC["LF_SPORT_MOD_STATE"], on_state)
     send(conn, "Pose", {"data": False})
     send(conn, "BalanceStand")
+    for _ in range(60):  # don't start the music before the robot's state stream is flowing
+        if imu["yaw"] is not None:
+            break
+        await asyncio.sleep(0.05)
+    else:
+        await conn.disconnect()
+        sys.exit(f"No IMU state from the robot in 3 s (state messages seen: {imu['msgs']}).")
+    print(f"robot state OK ({imu['n']} samples so far)")
     audio = Audio()
     await asyncio.to_thread(audio.load, f"assets/songs/{song}.mp3")
     audio.start(max(0.0, p["start"] - 2 * p["bar"]))  # two bars of pre-roll
@@ -151,7 +160,8 @@ async def run(p, song, lead):
         send(conn, "BalanceStand")
         audio.fade(1.0)
         await asyncio.sleep(1.2)
-        print(f"final heading {math.degrees(heading):.1f}° (target 360°)")
+        print(f"final heading {math.degrees(heading):.1f}° (target 360°)  state samples {imu['n']}, "
+              f"messages {imu['msgs']}, last {time.monotonic() - imu['t']:.1f}s ago")
         await conn.disconnect()
 
 
