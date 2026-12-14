@@ -243,6 +243,8 @@ def story(bm, st, bells=None):
                 segs.append({"kind": "native", "move": move, "t0": t, "t1": t + dur})
                 t = t + dur  # no wait for the bar line: the next Custom Move keeps the grid phase (bar_floor)
             elif move == "twist":  # legs step in place: Move on yaw, one ±25° cycle per 2 bars
+                if segs and segs[-1]["kind"] == "native" and t - segs[-1]["t1"] < 0.5:
+                    t = segs[-1]["t1"] + 0.5  # all four feet down after a Native Move before stepping (fall 2026-12-14)
                 b2 = 2 * (song_bar if locked(t) else 4 * free_beat)
                 t1 = min(t + b2 * max(1, round(arg / 2)), stop_at)
                 t1 = t + b2 * int((t1 - t) / b2 + 1e-6)  # whole cycles only (it must end on the part's heading)

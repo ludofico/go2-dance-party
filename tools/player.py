@@ -68,6 +68,10 @@ LEAD_EULER, LEAD_NATIVE = 0.15, 0.0               # seconds (ticket 'Beat alignm
 LINK_TIMEOUT, RECONNECT_S = 0.5, 30.0
 NATIVE_SETTLE = 0.4  # s after Pose off / a turn before a Native Move, else the robot ignores it (Hello skipped)
 TURN_MAX_RATE, TURN_K, LEAD_TURN = 1.5, 1.5, 0.04  # in-place turns: rad/s cap, IMU gain (1/s), lead (spin_sync)
+TURN_ACC = 2.0       # rad/s², yaw-rate ramp for turns/twists: a 0→0.86 rad/s step tipped the robot (2026-12-14)
+MOVE_TILT_ABORT = math.radians(25)  # measured roll/pitch beyond this during a turn/twist ⇒ stop (normal < 10°)
+HEADING_TILT_MAX = math.radians(45)  # above this the IMU yaw is meaningless (Heart rears to 80°: Euler flips)
+HEADING_JUMP_MAX = 0.2               # rad per sample: Move ≤ 1.5 rad/s gives ≤ 0.075 rad per 50 ms
 RISESIT_S = 0.7
 ALLOWED = {CMD[k] for k in ("Hello", "Stretch", "Content", "Heart", "Scrape", "Sit", "RiseSit", "Pose",
                             "Euler", "BalanceStand", "StopMove", "StandUp", "StandDown",
@@ -240,6 +244,7 @@ class Player:
         self.feet, self.feet_ref, self.lift_since = None, None, None  # foot forces, standing baseline
         self.yaw, self.heading, self.turning = None, 0.0, None  # IMU yaw, integrated heading (rad), active turn
         self.settle_until = -1.0  # song time before which a Pose on would be ignored (robot still leaving a gait)
+        self.move_z = 0.0         # last yaw rate sent with Move (ramped)
         self.resume_t, self.stop_at, self.t = 0.0, 0.0, 0.0
         self.snapshot = {}
 
@@ -264,8 +269,13 @@ class Player:
         rpy = ((msg.get("data") or {}).get("imu_state") or {}).get("rpy")
         if rpy:
             self.rp = (rpy[0], rpy[1])
+            if abs(rpy[0]) > HEADING_TILT_MAX or abs(rpy[1]) > HEADING_TILT_MAX:
+                self.yaw = None  # reared up / tipped: yaw is not a heading; resume from the next level sample
+                return
             if self.yaw is not None:
-                self.heading += (rpy[2] - self.yaw + math.pi) % (2 * math.pi) - math.pi
+                d = (rpy[2] - self.yaw + math.pi) % (2 * math.pi) - math.pi
+                if abs(d) <= HEADING_JUMP_MAX:  # larger jumps are IMU Euler flips, not rotation
+                    self.heading += d
             self.yaw = rpy[2]
 
     def on_low(self, msg):
@@ -448,7 +458,7 @@ class Player:
                 rp = f"{math.degrees(self.rp[0]):+5.1f}°/{math.degrees(self.rp[1]):+5.1f}°" if self.rp else "n/a"
                 logging.info("t=%6.1f  telemetry roll/pitch %s  min foot load %s  heading %.0f°",
                              self.t, rp, feet, math.degrees(self.heading))
-            if self.pose_on and self.unsafe(now):
+            if (self.pose_on or self.turning) and self.unsafe(now):
                 return
             if self.pose_on:
                 self.send_euler(*self.pose_at(self.t + LEAD_EULER))
@@ -467,15 +477,20 @@ class Player:
     def unsafe(self, now):
         """Live guards on the robot's own sensors; on a trip: music fades, body back to neutral, Pose off."""
         why = None
+        limit = MOVE_TILT_ABORT if self.turning else None
+        if self.rp and limit and max(abs(self.rp[0]), abs(self.rp[1])) > limit:
+            why = f"inclinazione {math.degrees(self.rp[0]):.0f}°/{math.degrees(self.rp[1]):.0f}° durante {self.turning['kind']}"
         if self.rp and (abs(self.rp[0]) > CAPS[0] + TILT_ABORT or abs(self.rp[1]) > CAPS[1] + TILT_ABORT):
             why = f"inclinazione misurata {math.degrees(self.rp[0]):.0f}°/{math.degrees(self.rp[1]):.0f}°"
-        if self.feet_ref and self.feet:
+        if self.feet_ref and self.feet and self.pose_on:  # stepping (turn/twist) lifts feet by design
             low = [f < FOOT_LIFT * r for f, r in zip(self.feet, self.feet_ref) if r > 0]
             self.lift_since = (self.lift_since or now) if any(low) else None
             if self.lift_since and now - self.lift_since > 0.1:
                 why = f"zampa sollevata (forze {[round(f) for f in self.feet]})"
         if why:
             logging.warning("SAFETY STOP: %s", why)
+            if self.turning:
+                self.end_turn()
             self.audio.fade(1.0)
             self.state, self.stop_at, self.msg = "stopping", now, f"SICUREZZA: {why}"
             self.send_euler(np.zeros(3), None)
@@ -497,9 +512,13 @@ class Player:
         if self.dry:
             self.heading = target  # no IMU in dry mode
         v = ff + TURN_K * (target - self.heading)
-        self.fire("Move", {"x": 0.0, "y": 0.0, "z": round(float(np.clip(v, -TURN_MAX_RATE, TURN_MAX_RATE)), 3)})
+        v = float(np.clip(v, -TURN_MAX_RATE, TURN_MAX_RATE))
+        v = min(max(v, self.move_z - TURN_ACC / RATE), self.move_z + TURN_ACC / RATE)  # ramp, never a step
+        self.move_z = v
+        self.fire("Move", {"x": 0.0, "y": 0.0, "z": round(v, 3)})
 
     def end_turn(self):
+        self.move_z = 0.0
         self.fire("StopMove")
         self.fire("BalanceStand")
         self.settle_until = self.t + NATIVE_SETTLE

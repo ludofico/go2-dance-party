@@ -52,7 +52,7 @@ for song in P.SONGS:
         rec.t = sim["t"]
         pl.tick()
         sim["t"] += 1 / P.RATE
-    pose, prev, vel, eulers, natives, acc_use = False, np.zeros(3), np.zeros(3), 0, [], 0.0
+    pose, prev, vel, eulers, natives, acc_use, last_z = False, np.zeros(3), np.zeros(3), 0, [], 0.0, 0.0
     for t, name, param in rec.log:
         if name == "Pose":
             pose, prev, vel = param["data"], np.zeros(3), np.zeros(3)
@@ -67,8 +67,12 @@ for song in P.SONGS:
             prev, vel, eulers = v, nv, eulers + 1
         elif name == "Move":
             assert not pose and param["x"] == 0 and param["y"] == 0 and abs(param["z"]) <= P.TURN_MAX_RATE, (t, param)
+            assert abs(param["z"] - last_z) * P.RATE <= P.TURN_ACC + 0.05, f"yaw-rate step at {t:.2f}s"
+            last_z = param["z"]
         else:
             assert P.CMD[name] in P.ALLOWED
+            if name == "StopMove":
+                last_z = 0.0
             if name not in ("BalanceStand", "StopMove"):
                 assert not pose or name == "RiseSit", f"{name} sent in Pose mode at {t:.2f}"
                 natives.append(name)
@@ -92,3 +96,12 @@ for song in P.SONGS:
     pose_on = [t for t, n, p in second if n == "Pose" and p["data"]]
     assert pose_on and pose_on[0] <= first_custom + 1.0, f"second run: Pose on at {pose_on[:1]}, first custom at {first_custom}"
     print(f"{song['id']:13} ok  second Performance re-enables Pose at {pose_on[0]:.1f}s")
+
+
+# Regression (2026-12-14 fall): Euler flips while reared up (Heart) must not corrupt the heading.
+pl = P.Player(None, None, dry=True)
+for rpy in [(0.0, 0.0, 0.0), (0.0, -0.8, 0.02), (3.12, -1.40, 3.10), (-3.13, -1.45, -3.1), (0.0, -0.2, 0.03),
+            (0.01, 0.0, 0.05), (0.0, 0.0, 1.2), (0.0, 0.0, 1.21)]:
+    pl.on_state({"data": {"imu_state": {"rpy": list(rpy)}}})
+assert abs(pl.heading - 0.03) < 0.01, f"heading corrupted by Euler flips: {math.degrees(pl.heading):.0f}°"
+print(f"heading ok through a rear-up and a glitch: {math.degrees(pl.heading):.1f}°")

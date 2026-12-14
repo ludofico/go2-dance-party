@@ -83,6 +83,11 @@ axis, combined speed ≤ ω_max, discrete-time braking so it never overshoots). 
 whole show stays within the budget; `proto_custom_moves.py` uses the same limiter, so metronome tests
 are physically identical to the show.
 
+**Turns and twists** (Move on yaw): the yaw rate ramps at ≤ 2 rad/s² (a 0→0.86 rad/s step right after Hello
+tipped the robot over on 2026-12-14), a twist starts ≥ 0.5 s after a Native Move ends, and a measured
+roll/pitch above 25° during a turn/twist stops it at once. The heading ignores the IMU yaw while the robot is
+tilted beyond 45° (Heart rears to 80°, where Euler angles flip) and any jump > 0.2 rad per sample.
+
 **Live guards on the robot's sensors** (player): measured roll/pitch beyond the caps + 0.15 rad, or a
 foot below 20 % of its standing load for > 0.1 s (`foot_force` in `rt/lf/lowstate`) ⇒ music fades,
 body back to neutral, Pose off, robot stands. If the robot does not send foot forces the player logs
