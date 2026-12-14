@@ -180,8 +180,9 @@ def story(bm, st):
     n = len(st["parts"])
     first = st.get("first_part_s")  # optional fixed length of part 1; the rest split equally
     if first:
-        f = min(bars, key=lambda b: abs(b - first))  # nearest bar line
-        edges = [0.0, f] + [snap(f + (end - f) * k / (n - 1)) for k in range(1, n - 1)] + [end]
+        near = lambda x: min(bars, key=lambda b: abs(b - x))  # nearest bar line
+        f = near(first)
+        edges = [0.0, f] + [near(f + (end - f) * k / (n - 1)) for k in range(1, n - 1)] + [end]
     else:
         edges = [0.0] + [snap(end * k / n) for k in range(1, n)] + [end]
     segs, phrases = [], []
