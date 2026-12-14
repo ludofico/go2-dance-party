@@ -27,7 +27,8 @@ SIT_S, RISESIT_S = 1.2, 0.7
 NATIVE_SETTLE = 0.4  # the player fires Native Moves this long after their segment start (see player.py)
 POOLS = {"low": ["circle"], "med": ["circle4", "bounce"], "high": ["circlebounce", "circle2"]}
 STORY_CUSTOM = {"look", "play_bow", "head_tilt", "bell", "wiggle", "bounce_half", "sniff", "shake", "sway",
-                "circle4", "circlebounce", "circle", "bounce", "circle2"}
+                "circle4", "circlebounce", "circle", "bounce", "circle2", "tap"}
+TAP_MIN_GAP = 0.38  # s between taps = the tap's own width: denser bell hits would only make the robot shiver
 CUSTOM = {m for pool in POOLS.values() for m in pool} | STORY_CUSTOM
 FILLER_GAP = 3  # at most one filler Native Move every 3 Phrases
 FAST_BPM, FAST_FACTOR = 130, 0.5  # songs above 130 BPM dance at half tempo (Operator choice, was 75 %)
@@ -145,7 +146,7 @@ def generate(bm, overrides=None):
     }
 
 
-def story(bm, st):
+def story(bm, st, bells=None):
     """Compile a fixed story into segments. The song is split into len(parts) equal parts (bar-aligned
     once the beat is locked); parts 2.. open with a 1-bar in-place turn of +90°, then play their steps:
       ["Hello"]                 Native Move (or "RiseSit")      ["Sit"]       sit 2 bars, then RiseSit
@@ -153,6 +154,8 @@ def story(bm, st):
       ["head_tilt", "lock"]     until the beat locks             ["sway", "fill"]  to the part's end
       ["Heart", "end"]          Native Move closing the part     optional 3rd item: energy override
       ["Heart", 60]             Native Move starting at song time 60 s (earlier Custom Moves stop for it)
+      ["tap", "bells", 55]      light tap on each sleigh-bell hit from 55 s to the next pinned step
+                                (hits from choreo/<song>.bells.json, written by tools/analyze.py)
     Before the beat lock there is no grid: Custom Moves run on a free 1 s beat and nothing is snapped.
     """
     period = 60.0 / bm["bpm"]
@@ -201,6 +204,7 @@ def story(bm, st):
         # Natives pinned to a song time: the gesture starts at that time, after the settle pause.
         pinned = {i: x[1] - NATIVE_SETTLE for i, x in enumerate(part["steps"])
                   if x[0] in NATIVE_S and len(x) > 1 and isinstance(x[1], (int, float))}
+        pinned.update({i: x[2] for i, x in enumerate(part["steps"]) if x[0] == "tap"})
         for i, step in enumerate(part["steps"]):
             move, arg = step[0], (step[1] if len(step) > 1 else None)
             stop_at = min([v for j, v in pinned.items() if j > i] or [close_t])
@@ -211,6 +215,16 @@ def story(bm, st):
                 continue
             if move == "wait":
                 t += arg
+            elif move == "tap":
+                assert bells is not None, "tap needs choreo/<song>.bells.json (run tools/analyze.py)"
+                assert pinned[i] >= t - 0.05, f"tap pinned at {step[2]}s but the part is already at {t:.1f}s"
+                t, hits = pinned[i], []
+                for h in bells:
+                    if t <= h < stop_at - 0.2 and (not hits or h - hits[-1] >= TAP_MIN_GAP):
+                        hits.append(h)
+                segs.append({"kind": "custom", "move": "tap", "energy": "low", "t0": t, "t1": stop_at,
+                             "beat0": t, "period": period / factor, "hits": hits})
+                t = stop_at
             elif move in NATIVE_S or move == "RiseSit":
                 dur = NATIVE_SETTLE + NATIVE_S.get(move, RISESIT_S)
                 if i in pinned:
@@ -274,7 +288,9 @@ def main(songs):
         ov = tomllib.loads(ov_path.read_text()) if ov_path.exists() else {}
         st_path = Path(f"choreo/{song}.story.json")
         if st_path.exists():
-            ch = story(bm, json.loads(st_path.read_text()))
+            bells_path = Path(f"choreo/{song}.bells.json")
+            ch = story(bm, json.loads(st_path.read_text()),
+                       json.loads(bells_path.read_text()) if bells_path.exists() else None)
             check(ch)
             Path(f"choreo/{song}.json").write_text(json.dumps(ch, indent=1))
             for p in ch["phrases"]:

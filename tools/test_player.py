@@ -36,16 +36,19 @@ for song in P.SONGS:
         rec.t = sim["t"]
         pl.tick()
         sim["t"] += 1 / P.RATE
-    pose, prev, eulers, natives = False, np.zeros(3), 0, []
+    pose, prev, vel, eulers, natives, acc_use = False, np.zeros(3), np.zeros(3), 0, [], 0.0
     for t, name, param in rec.log:
         if name == "Pose":
-            pose, prev = param["data"], np.zeros(3)
+            pose, prev, vel = param["data"], np.zeros(3), np.zeros(3)
         elif name == "Euler":
             assert pose, f"{song['id']}: Euler outside Pose mode at {t:.2f}"
             v = np.array([param["x"], param["y"], param["z"]])
             assert np.all(np.abs(v) <= P.CAPS + 1e-6), (t, v)
             assert np.linalg.norm(v - prev) * P.RATE <= P.MAX_RATE + 0.05, (t, v, prev)
-            prev, eulers = v, eulers + 1
+            nv = (v - prev) * P.RATE
+            acc_use = max(acc_use, float(np.max(np.abs(nv - vel) * P.RATE / P.ACC_MAX)))
+            assert acc_use <= 1.03, f"{song['id']}: angular acceleration over the ZMP budget at {t:.2f}s"
+            prev, vel, eulers = v, nv, eulers + 1
         elif name == "Move":
             assert not pose and param["x"] == 0 and param["y"] == 0 and abs(param["z"]) <= P.TURN_MAX_RATE, (t, param)
         else:
@@ -56,4 +59,5 @@ for song in P.SONGS:
     assert pl.state == "done" and rec.log[-1][1] == "BalanceStand"
     moves = sum(1 for _, n, _ in rec.log if n == "Move")
     natives = [n for n in natives if n != "Move"]
-    print(f"{song['id']:13} ok  euler frames {eulers:5d}  move frames {moves:4d}  commands {' '.join(natives)}")
+    print(f"{song['id']:13} ok  euler frames {eulers:5d}  move frames {moves:4d}  accel use {100 * acc_use:.0f}%"
+          f"  commands {' '.join(natives)}")

@@ -40,6 +40,24 @@ SPORT = RTC_TOPIC["SPORT_MOD"]
 RATE = 20.0                                       # Euler stream rate (Hz)
 CAPS = np.array([0.5, 0.45, 0.6])                 # roll, pitch, yaw (rad), Pose-mode; 0.72 roll made it fall
 ENERGY = {"low": 0.65, "med": 0.85, "high": 1.0}  # raised: 0.4/0.7 read as imperceptible in the story
+# ---- Balance model (see PLAYER.md "Safety model"). A foot lifts when the zero-moment point (ZMP) leaves the
+# support polygon. Body tilt φ shifts it statically (m·g·d·sin φ), angular acceleration α dynamically (I·α).
+# Keeping |ZMP| ≤ K·b (K = 0.5: half the support) gives  α_max = (K·m·g·b − m·g·d·sin φ_cap) / I.
+# Go2 from the URDF (unitree go2_description): 15 kg, feet ≈ ±0.193 m (x) / ±0.142 m (y) from the trunk centre;
+# d = 0.10 m is a deliberately large CoM lever; I = box inertia of the robot + m·d².
+G, MASS, LEVER, MARGIN = 9.81, 15.0, 0.10, 0.5
+HALF_SUPPORT = np.array([0.142, 0.193])            # roll acts across y, pitch across x (m)
+INERTIA = np.array([0.198, 0.53]) + MASS * LEVER ** 2   # roll, pitch (kg·m²)
+
+
+def accel_limits(caps):
+    """Per-axis angular-acceleration limits (rad/s²) that keep the ZMP inside K·b even at full tilt."""
+    torque = MARGIN * MASS * G * HALF_SUPPORT - MASS * G * LEVER * np.sin(caps[:2])
+    assert np.all(torque > 0), "tilt caps alone already use the whole support margin"
+    yaw = 10.0  # no tipping about z; bounded by foot friction (μ·N·r ≈ 17 N·m) with a large margin
+    return np.append(torque / INERTIA, yaw)
+
+
 # combined body angular speed (rad/s). 2.5 was an estimate: bell at 2.5 lifted the back legs and the robot
 # fell in part 4 (2026-12-14); 2.0 was the last speed measured stable, so stay under it.
 MAX_RATE = 1.8
@@ -53,6 +71,28 @@ ALLOWED = {CMD[k] for k in ("Hello", "Stretch", "Content", "Heart", "Scrape", "S
                             "Euler", "BalanceStand", "StopMove", "StandUp", "StandDown",
                             "Move")}  # Move only from turn segments, yaw only, |z| <= TURN_MAX_RATE
 CFG = Path("choreo/show.json")  # {"sync_offset_ms": 0}
+ACC_MAX = accel_limits(CAPS)  # ≈ [9.5, 11, 10] rad/s² — bell before the fall needed ~44
+TAP_W = 0.4        # s, width of a bell tap (= the minimum gap between taps)
+TILT_ABORT = 0.15   # rad beyond the caps measured on the IMU ⇒ stop dancing
+FOOT_LIFT = 0.2     # a foot below 20 % of its standing load for > 0.1 s ⇒ stop dancing
+
+
+def limit_step(prev, vel, target, w_max, dt=1.0 / RATE):
+    """Second-order limiter: per-axis |α| ≤ ACC_MAX, combined |ω| ≤ w_max, never overshooting the target
+    (the speed toward it is capped so the body can always brake within ACC_MAX). Returns (cmd, vel)."""
+    target = np.clip(target, -CAPS + 0.03, CAPS - 0.03)  # room for the braking residue below the hard caps
+    err = target - prev
+    a = ACC_MAX * dt  # discrete-time braking bound: largest speed that can still stop on the target
+    v_brake = a * (np.sqrt(2 * np.abs(err) / (a * dt) + 0.25) - 0.5)
+    v_des = np.sign(err) * v_brake  # no err/dt snap: landing in one step would be an abrupt stop
+    n = float(np.linalg.norm(v_des))
+    if n > w_max:
+        v_des *= w_max / n
+    v = vel + np.clip(v_des - vel, -a, a)
+    land = (np.abs(v * dt) >= np.abs(err)) & (np.abs(err / dt - vel) <= a)  # reach the target exactly if allowed
+    v = np.where(land, err / dt, v)
+    cmd = np.clip(prev + v * dt, -CAPS, CAPS)
+    return cmd, (cmd - prev) / dt
 
 
 def circle_every(n):
@@ -178,6 +218,8 @@ class Player:
         self.state, self.msg, self.song, self.done = "connecting", "", 0, []
         self.ch, self.seg_i, self.t0s, self.pending = None, 0, [], []
         self.pose_on, self.prev, self.last_state, self.battery = False, np.zeros(3), time.monotonic(), None
+        self.vel, self.rp = np.zeros(3), None  # commanded angular velocity; measured roll/pitch
+        self.feet, self.feet_ref, self.lift_since = None, None, None  # foot forces, standing baseline
         self.yaw, self.heading, self.turning = None, 0.0, None  # IMU yaw, integrated heading (rad), active turn
         self.resume_t, self.stop_at, self.t = 0.0, 0.0, 0.0
         self.snapshot = {}
@@ -196,17 +238,21 @@ class Player:
     def set_pose(self, on):
         if on != self.pose_on:
             self.fire("Pose", {"data": on})
-            self.pose_on, self.prev = on, np.zeros(3)
+            self.pose_on, self.prev, self.vel = on, np.zeros(3), np.zeros(3)
 
     def on_state(self, msg):
         self.last_state = time.monotonic()
         rpy = ((msg.get("data") or {}).get("imu_state") or {}).get("rpy")
         if rpy:
+            self.rp = (rpy[0], rpy[1])
             if self.yaw is not None:
                 self.heading += (rpy[2] - self.yaw + math.pi) % (2 * math.pi) - math.pi
             self.yaw = rpy[2]
 
     def on_low(self, msg):
+        feet = (msg.get("data") or {}).get("foot_force")
+        if feet and len(feet) == 4:
+            self.feet = feet
         soc = ((msg.get("data") or {}).get("bms_state") or {}).get("soc")
         if soc is not None:
             self.battery = soc
@@ -281,7 +327,10 @@ class Player:
         self.seg_i = bisect.bisect_right(self.t0s, t + 1e-3) - 1
         seg = self.ch["segments"][max(self.seg_i, 0)]
         self.seg_i = max(self.seg_i, 0) + (1 if seg["t0"] < t - 1e-3 else 0)  # skip a segment already underway
-        self.pending, self.prev = [], np.zeros(3)
+        self.pending, self.prev, self.vel = [], np.zeros(3), np.zeros(3)
+        self.feet_ref = list(self.feet) if self.feet else None  # standing load per foot, taken before dancing
+        if self.feet_ref is None and not self.dry:
+            logging.warning("no foot-force data from the robot: foot-lift guard OFF (tilt guard still on)")
         self.audio.start(t)
         self.state = "playing"
 
@@ -317,7 +366,14 @@ class Player:
         gain = self.ch["gain"]
 
         def val(seg):
-            return SHAPES[seg["move"]]((te - seg["beat0"]) / seg["period"]) * ENERGY[seg["energy"]] * gain * CAPS
+            if "hits" in seg:  # tap: cos² bump TAP_W wide centred on each bell hit; nod + rock to alternating sides
+                k = min(range(len(seg["hits"])), key=lambda j: abs(te - seg["hits"][j]), default=None)
+                dt = te - seg["hits"][k] if k is not None else 1.0
+                p = math.cos(math.pi * dt / TAP_W) ** 2 if abs(dt) < TAP_W / 2 else 0.0
+                shape = np.array([0.6 * (-1) ** k * p, p, 0.0]) if k is not None else np.zeros(3)
+            else:
+                shape = SHAPES[seg["move"]]((te - seg["beat0"]) / seg["period"])
+            return shape * ENERGY[seg["energy"]] * gain * CAPS
 
         v, per = val(s), s["period"] / 2  # half-beat fades: full-beat ones read as dead time
         prev = segs[i - 1] if i > 0 else None
@@ -333,12 +389,9 @@ class Player:
         return v, s["move"]
 
     def send_euler(self, target, move):
-        step = min(MAX_RATE, MOVE_MAX_RATE.get(move, MAX_RATE)) / RATE
-        d = target - self.prev
-        n = float(np.linalg.norm(d))
-        cmd = np.clip(self.prev + (d * min(1.0, step / n) if n else d), -CAPS, CAPS)
+        cmd, self.vel = limit_step(self.prev, self.vel, target, min(MAX_RATE, MOVE_MAX_RATE.get(move, MAX_RATE)))
         self.prev = cmd
-        self.fire("Euler", {"x": round(float(cmd[0]), 3), "y": round(float(cmd[1]), 3), "z": round(float(cmd[2]), 3)})
+        self.fire("Euler", {"x": round(float(cmd[0]), 4), "y": round(float(cmd[1]), 4), "z": round(float(cmd[2]), 4)})
 
     def tick(self):
         now = time.monotonic()
@@ -355,6 +408,8 @@ class Player:
             for item in [p for p in self.pending if p[0] <= self.t]:
                 self.pending.remove(item)
                 self.fire(item[1])
+            if self.pose_on and self.unsafe(now):
+                return
             if self.pose_on:
                 self.send_euler(*self.pose_at(self.t + LEAD_EULER))
             if self.turning:
@@ -368,6 +423,24 @@ class Player:
                 self.set_pose(False)
                 self.fire("BalanceStand")
                 self.state = "idle"
+
+    def unsafe(self, now):
+        """Live guards on the robot's own sensors; on a trip: music fades, body back to neutral, Pose off."""
+        why = None
+        if self.rp and (abs(self.rp[0]) > CAPS[0] + TILT_ABORT or abs(self.rp[1]) > CAPS[1] + TILT_ABORT):
+            why = f"inclinazione misurata {math.degrees(self.rp[0]):.0f}°/{math.degrees(self.rp[1]):.0f}°"
+        if self.feet_ref and self.feet:
+            low = [f < FOOT_LIFT * r for f, r in zip(self.feet, self.feet_ref) if r > 0]
+            self.lift_since = (self.lift_since or now) if any(low) else None
+            if self.lift_since and now - self.lift_since > 0.1:
+                why = f"zampa sollevata (forze {[round(f) for f in self.feet]})"
+        if why:
+            logging.warning("SAFETY STOP: %s", why)
+            self.audio.fade(1.0)
+            self.state, self.stop_at, self.msg = "stopping", now, f"SICUREZZA: {why}"
+            self.send_euler(np.zeros(3), None)
+            return True
+        return False
 
     def drive_turn(self):
         """Heading target moves linearly across the turn, locked to the audio clock; IMU closes the loop."""

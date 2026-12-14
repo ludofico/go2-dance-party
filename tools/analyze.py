@@ -60,6 +60,21 @@ def analyze(song, n_sections=10):
     return bm, y, sr, t, energy, density, slope, sections
 
 
+def bells(song):
+    """Sleigh-bell hits: onsets on the 6-11 kHz mel bands only (the bells sit above voice and piano)."""
+    y, sr = librosa.load(f"assets/songs/{song}.mp3", sr=22050, mono=True)
+    hop = 256
+    S = librosa.feature.melspectrogram(y=y, sr=sr, hop_length=hop, n_mels=64, fmin=6000, fmax=11000)
+    env = librosa.onset.onset_strength(S=librosa.power_to_db(S), sr=sr, hop_length=hop)
+    # local threshold: normalise in 10 s windows, else the loud bells after the band entry hide the intro ones
+    w = int(10 * sr / hop)
+    peak = np.array([env[max(0, i - w // 2):i + w // 2].max() for i in range(len(env))])
+    env = env / np.maximum(peak, 1e-9)
+    hits = librosa.onset.onset_detect(onset_envelope=env, sr=sr, hop_length=hop, units="time", delta=0.25, wait=4,
+                                      normalize=False)
+    return [round(float(h), 3) for h in hits]
+
+
 def plot(song, bm, y, sr, t, energy, density, slope, sections):
     story_path = Path(f"choreo/{song}.json")
     parts = json.loads(story_path.read_text()).get("phrases", []) if story_path.exists() else []
@@ -119,6 +134,7 @@ def main(song):
     bm, y, sr, t, energy, density, slope, sections = analyze(song)
     out = plot(song, bm, y, sr, t, energy, density, slope, sections)
     Path(f"choreo/{song}.sections.json").write_text(json.dumps(sections, indent=1))
+    Path(f"choreo/{song}.bells.json").write_text(json.dumps(bells(song)))
     print(f"{out}\n{'from':>6} {'to':>6}  level  trend        energy")
     for s in sections:
         print(f"{s['t0']:6.1f} {s['t1']:6.1f}  {s['level']:5}  {s['trend']:11}  {s['energy']:.2f}")

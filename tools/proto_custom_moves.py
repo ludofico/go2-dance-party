@@ -32,8 +32,9 @@ from unitree_webrtc_connect.webrtc_driver import UnitreeWebRTCConnection
 
 SPORT = RTC_TOPIC["SPORT_MOD"]
 RATE = 20.0
-CAPS = {"roll": 0.72, "pitch": 0.54, "yaw": 0.72}  # Pose-mode caps (rad), roll tracks ~1:1; lower with `gain`
-ENERGY = {"low": 0.4, "med": 0.7, "high": 1.0}  # fraction of caps
+import player as _show  # noqa: E402  same physics as the show: caps, energies, ZMP-based limiter
+CAPS = dict(zip(("roll", "pitch", "yaw"), map(float, _show.CAPS)))
+ENERGY = _show.ENERGY
 SONGS = {"stayin": 104, "lucky": 116, "levels": 126}
 
 
@@ -94,8 +95,8 @@ IMU = {"rpy": None}
 # max_rate: combined body angular-speed limit (rad/s, norm over roll/pitch/yaw).
 # circle2 high @126 (~4.7 rad/s) lost balance on the rear right leg, and was still a bit
 # unstable at 2.5 rad/s per axis (~3.5 combined); circle4 high @104 (~2 rad/s) was stable.
-STATE = {"gain": 1.0, "max_rate": 2.5}
-MOVE_MAX_RATE = {"circle2": 1.8}
+STATE = {"gain": 1.0, "max_rate": _show.MAX_RATE}
+MOVE_MAX_RATE = _show.MOVE_MAX_RATE
 
 
 async def play(conn, move, bpm, energy, bars, lead):
@@ -107,19 +108,16 @@ async def play(conn, move, bpm, energy, bars, lead):
     print(f"▶ {move} @ {bpm} BPM, energy {energy}, {bars} bars ({total:.1f}s), lead {lead}s")
     sd.play(audio, sr)
     t0, last_beat = time.monotonic(), -1
-    prev, limited = {ax: 0.0 for ax in CAPS}, False
+    prev, vel, limited = np.zeros(3), np.zeros(3), False
     while (t := time.monotonic() - t0) < total:
         tc = min(t + lead, total)  # command where the body should be `lead` s from now
         k = ENERGY[energy] * envelope(tc, total, beat)
         pose = shape(tc / beat)
-        step = min(STATE["max_rate"], MOVE_MAX_RATE.get(move, 9.9)) / RATE
-        want = {ax: k * STATE["gain"] * CAPS[ax] * pose[ax] for ax in CAPS}
-        delta = {ax: want[ax] - prev[ax] for ax in CAPS}
-        norm = math.sqrt(sum(d * d for d in delta.values()))
-        scale = min(1.0, step / norm) if norm else 1.0
-        limited |= scale < 1.0
-        cmd = {ax: round(prev[ax] + scale * delta[ax], 3) for ax in CAPS}
-        prev = dict(cmd)
+        want = np.array([k * STATE["gain"] * CAPS[ax] * pose[ax] for ax in CAPS])
+        nxt, vel = _show.limit_step(prev, vel, want, min(STATE["max_rate"], MOVE_MAX_RATE.get(move, 9.9)))
+        limited |= bool(np.any(np.abs(nxt - want) > 0.02))
+        prev = nxt
+        cmd = {ax: round(float(v), 4) for ax, v in zip(CAPS, prev)}
         send_euler(conn, cmd["roll"], cmd["pitch"], cmd["yaw"])
         if (b := int(t / beat)) != last_beat:
             last_beat = b
@@ -160,7 +158,7 @@ async def main():
                 STATE["gain"] = min(float(cmd[1]), 1.0)
                 print(f"gain = {STATE['gain']} -> caps {({a: round(c * STATE['gain'], 2) for a, c in CAPS.items()})}")
             elif cmd[0] == "maxrate":
-                STATE["max_rate"] = min(float(cmd[1]), 2.5)
+                STATE["max_rate"] = min(float(cmd[1]), _show.MAX_RATE)
                 print(f"max_rate = {STATE['max_rate']} rad/s")
             elif cmd[0] == "pose" and len(cmd) == 2:
                 r = await request(conn, SPORT, CMD["Pose"], {"data": cmd[1] == "on"})
