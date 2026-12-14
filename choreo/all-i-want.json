@@ -111,35 +111,41 @@
    "move": "head_tilt",
    "energy": "low",
    "t0": 55.572,
-   "t1": 61.904,
+   "t1": 59.6,
    "beat0": 55.572,
    "period": 0.4
+  },
+  {
+   "kind": "native",
+   "move": "Heart",
+   "t0": 59.6,
+   "t1": 66.0
   },
   {
    "kind": "custom",
    "move": "bell",
    "energy": "med",
-   "t0": 61.904,
-   "t1": 74.692,
-   "beat0": 61.904,
+   "t0": 66.688,
+   "t1": 79.476,
+   "beat0": 66.688,
    "period": 0.4
   },
   {
    "kind": "custom",
    "move": "wiggle",
    "energy": "med",
-   "t0": 74.699,
-   "t1": 87.487,
-   "beat0": 74.699,
+   "t0": 79.505,
+   "t1": 92.293,
+   "beat0": 79.505,
    "period": 0.4
   },
   {
    "kind": "custom",
    "move": "bounce_half",
    "energy": "med",
-   "t0": 87.493,
+   "t0": 92.299,
    "t1": 98.685,
-   "beat0": 87.493,
+   "beat0": 92.299,
    "period": 0.4
   },
   {

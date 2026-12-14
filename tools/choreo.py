@@ -152,6 +152,7 @@ def story(bm, st):
       ["look", 4]               Custom Move for 4 bars           ["wait", 1]   1 s of stillness
       ["head_tilt", "lock"]     until the beat locks             ["sway", "fill"]  to the part's end
       ["Heart", "end"]          Native Move closing the part     optional 3rd item: energy override
+      ["Heart", 60]             Native Move starting at song time 60 s (earlier Custom Moves stop for it)
     Before the beat lock there is no grid: Custom Moves run on a free 1 s beat and nothing is snapped.
     """
     period = 60.0 / bm["bpm"]
@@ -191,8 +192,12 @@ def story(bm, st):
         if closer:
             room = NATIVE_SETTLE + NATIVE_S[closer]
             close_t = max([b for b in bars if b <= p_end - room] or [p_end - room])
-        for step in part["steps"]:
+        # Natives pinned to a song time: the gesture starts at that time, after the settle pause.
+        pinned = {i: x[1] - NATIVE_SETTLE for i, x in enumerate(part["steps"])
+                  if x[0] in NATIVE_S and len(x) > 1 and isinstance(x[1], (int, float))}
+        for i, step in enumerate(part["steps"]):
             move, arg = step[0], (step[1] if len(step) > 1 else None)
+            stop_at = min([v for j, v in pinned.items() if j > i] or [close_t])
             energy = step[2] if len(step) > 2 else part["energy"]
             if arg == "end":
                 segs.append({"kind": "native", "move": move, "t0": close_t,
@@ -202,6 +207,9 @@ def story(bm, st):
                 t += arg
             elif move in NATIVE_S or move == "RiseSit":
                 dur = NATIVE_SETTLE + NATIVE_S.get(move, RISESIT_S)
+                if i in pinned:
+                    assert pinned[i] >= t - 0.05, f"{move} pinned at {arg}s but the part is already at {t:.1f}s"
+                    t = pinned[i]
                 if t + dur > close_t:
                     print(f"  ! {part['name']}: no room for {move} at {t:.1f}s, skipped")
                     continue
@@ -219,7 +227,7 @@ def story(bm, st):
                     t1 = bars[0]
                 else:
                     t1 = t + arg * (song_bar if locked(t) else 4 * free_beat)
-                t1 = min(t1, close_t)
+                t1 = min(t1, close_t, stop_at)
                 if t1 - t < 0.5:
                     continue
                 segs.append({"kind": "custom", "move": move, "energy": level(t, t1, energy), "t0": t, "t1": t1,
