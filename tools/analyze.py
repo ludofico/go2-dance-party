@@ -103,7 +103,7 @@ def plot(song, bm, y, sr, t, energy, density, slope, sections):
         ax[3].text((s["t0"] + s["t1"]) / 2, 0.5, f"{s['level']}{mark}", ha="center", va="center", fontsize=8)
     ax[3].set_yticks([])
     ax[3].set_ylabel("sections")
-    kind_color = {"custom": "#b5e7a0", "native": "#f6c85f", "turn": "#9467bd", "sit": "#86bcb6", "sit_rise": "#86bcb6"}
+    kind_color = {"custom": "#b5e7a0", "native": "#f6c85f", "turn": "#9467bd", "twist": "#c5b0d5", "sit": "#86bcb6", "sit_rise": "#86bcb6"}
     for i, sg in enumerate(segs):
         ec = colors.get(sg.get("energy"), kind_color.get(sg["kind"], "#ddd")) if sg["kind"] == "custom" else \
             kind_color.get(sg["kind"], "#ddd")

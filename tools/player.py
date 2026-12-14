@@ -38,14 +38,16 @@ SONGS = [  # the show is one song; the other mapped songs (stayin-alive, get-luc
 ]
 SPORT = RTC_TOPIC["SPORT_MOD"]
 RATE = 20.0                                       # Euler stream rate (Hz)
-CAPS = np.array([0.5, 0.45, 0.6])                 # roll, pitch, yaw (rad), Pose-mode; 0.72 roll made it fall
+CAPS = np.array([0.55, 0.45, 0.6])                # roll, pitch, yaw (rad), Pose-mode; 0.72 roll made it fall
 ENERGY = {"low": 0.65, "med": 0.85, "high": 1.0}  # raised: 0.4/0.7 read as imperceptible in the story
 # ---- Balance model (see PLAYER.md "Safety model"). A foot lifts when the zero-moment point (ZMP) leaves the
 # support polygon. Body tilt φ shifts it statically (m·g·d·sin φ), angular acceleration α dynamically (I·α).
 # Keeping |ZMP| ≤ K·b (K = 0.5: half the support) gives  α_max = (K·m·g·b − m·g·d·sin φ_cap) / I.
 # Go2 from the URDF (unitree go2_description): 15 kg, feet ≈ ±0.193 m (x) / ±0.142 m (y) from the trunk centre;
 # d = 0.10 m is a deliberately large CoM lever; I = box inertia of the robot + m·d².
-G, MASS, LEVER, MARGIN = 9.81, 15.0, 0.10, 0.5
+# MARGIN 0.6 (was 0.5): show logs of 2026-12-14 — native moves load a foot down to 24-38 % safely, our Custom
+# Moves never went under 46 %; the live foot guard (20 %) stays below what the firmware's own moves reach.
+G, MASS, LEVER, MARGIN = 9.81, 15.0, 0.10, 0.6
 HALF_SUPPORT = np.array([0.142, 0.193])            # roll acts across y, pitch across x (m)
 INERTIA = np.array([0.198, 0.53]) + MASS * LEVER ** 2   # roll, pitch (kg·m²)
 
@@ -71,7 +73,7 @@ ALLOWED = {CMD[k] for k in ("Hello", "Stretch", "Content", "Heart", "Scrape", "S
                             "Euler", "BalanceStand", "StopMove", "StandUp", "StandDown",
                             "Move")}  # Move only from turn segments, yaw only, |z| <= TURN_MAX_RATE
 CFG = Path("choreo/show.json")  # {"sync_offset_ms": 0}
-ACC_MAX = accel_limits(CAPS)  # ≈ [9.5, 11, 10] rad/s² — bell before the fall needed ~44
+ACC_MAX = accel_limits(CAPS)  # ≈ [14.5, 15.6, 10] rad/s² — bell before the fall needed ~44
 TAP_W = 0.4        # s, width of a bell tap (= the minimum gap between taps)
 TILT_ABORT = 0.15   # rad beyond the caps measured on the IMU ⇒ stop dancing
 FOOT_LIFT = 0.2     # a foot below 20 % of its standing load for > 0.1 s ⇒ stop dancing
@@ -89,8 +91,13 @@ def limit_step(prev, vel, target, w_max, dt=1.0 / RATE):
     if n > w_max:
         v_des *= w_max / n
     v = vel + np.clip(v_des - vel, -a, a)
+    n = float(np.linalg.norm(v))
+    if n > w_max:  # per-axis acceleration clipping can push the combined speed over the cap
+        v = vel + np.clip(v * (w_max / n) - vel, -a, a)
     land = (np.abs(v * dt) >= np.abs(err)) & (np.abs(err / dt - vel) <= a)  # reach the target exactly if allowed
-    v = np.where(land, err / dt, v)
+    v_land = np.where(land, err / dt, v)
+    if np.linalg.norm(v_land) <= w_max:
+        v = v_land
     cmd = np.clip(prev + v * dt, -CAPS, CAPS)
     return cmd, (cmd - prev) / dt
 
@@ -116,7 +123,7 @@ STORY = {
     "look": lambda b: np.array([0.0, -0.6, math.sin(2 * math.pi * b / 8)]),               # scan the audience
     "play_bow": lambda b: np.array([0.0, (0.5 - 0.5 * math.cos(2 * math.pi * b / 8)) ** 0.6, 0.0]),  # dog bow
     "head_tilt": lambda b: np.array([math.tanh(3 * math.sin(2 * math.pi * b / 8)) / math.tanh(3), 0.0, 0.0]),
-    "bell": lambda b: np.array([0.8 * math.sin(math.pi * b), 0.0, 0.0]),  # smooth swing / 2 beats (the snap made it fall)
+    "bell": lambda b: np.array([0.8 * math.sin(math.pi * b / 2), 0.0, 0.0]),  # smooth swing, one side per 2 beats
     "wiggle": lambda b: np.array([0.0, 0.0, math.sin(2 * math.pi * b)]),                  # tail wag, 1 / beat
     "bounce_half": lambda b: bounce(b / 2),
     "sniff": lambda b: np.array([0.0, 0.5 + 0.5 * math.cos(2 * math.pi * b), 0.0]),       # nose down on each beat
@@ -343,8 +350,9 @@ class Player:
     def on_enter(self, s):
         k = s["kind"]
         logging.info("t=%6.1f  %-8s %s%s", self.t, k, s.get("move", ""),
-                     f" ({s['energy']})" if "energy" in s else f" → {s['to']}°" if k == "turn" else "")
-        if k == "turn":
+                     f" ({s['energy']})" if "energy" in s else f" → {s['to']}°" if k == "turn" else
+                     f" ±{s['amp']}° around {s['base']}°" if k == "twist" else "")
+        if k in ("turn", "twist"):
             self.set_pose(False)
             self.turning = s
         elif k == "custom":
@@ -451,19 +459,27 @@ class Player:
         return False
 
     def drive_turn(self):
-        """Heading target moves linearly across the turn, locked to the audio clock; IMU closes the loop."""
-        s = self.turning
-        a, b = math.radians(s["from"]), math.radians(s["to"])
-        target = a + (b - a) * min(max((self.t + LEAD_TURN - s["t0"]) / (s["t1"] - s["t0"]), 0.0), 1.0)
+        """Heading target follows the audio clock — linear for a turn, a sine around the part's heading for a
+        twist (the legs step in place) — and the IMU closes the loop."""
+        s, te = self.turning, self.t + LEAD_TURN
+        if s["kind"] == "twist":
+            amp, w = math.radians(s["amp"]), 2 * math.pi / s["period"]
+            ph = w * (te - s["t0"])
+            target, ff = math.radians(s["base"]) + amp * math.sin(ph), amp * w * math.cos(ph)
+        else:
+            a, b = math.radians(s["from"]), math.radians(s["to"])
+            target = a + (b - a) * min(max((te - s["t0"]) / (s["t1"] - s["t0"]), 0.0), 1.0)
+            ff = (b - a) / (s["t1"] - s["t0"])
         if self.dry:
             self.heading = target  # no IMU in dry mode
-        v = (b - a) / (s["t1"] - s["t0"]) + TURN_K * (target - self.heading)
+        v = ff + TURN_K * (target - self.heading)
         self.fire("Move", {"x": 0.0, "y": 0.0, "z": round(float(np.clip(v, -TURN_MAX_RATE, TURN_MAX_RATE)), 3)})
 
     def end_turn(self):
         self.fire("StopMove")
         self.fire("BalanceStand")
-        logging.info("turn to %d° done: heading %.1f°", self.turning["to"], math.degrees(self.heading))
+        logging.info("%s done: heading %.1f° (target %d°)", self.turning["kind"], math.degrees(self.heading),
+                     self.turning.get("to", self.turning.get("base")))
         self.turning = None
 
     def finish(self):

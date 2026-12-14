@@ -69,7 +69,7 @@
      8
     ],
     [
-     "wiggle",
+     "twist",
      8
     ],
     [
@@ -90,7 +90,7 @@
      4
     ],
     [
-     "head_tilt",
+     "twist",
      4
     ],
     [
@@ -101,8 +101,8 @@
      "Sit"
     ],
     [
-     "shake",
-     1
+     "head_tilt",
+     4
     ],
     [
      "circle4",
@@ -118,7 +118,7 @@
      "Hello"
     ],
     [
-     "wiggle",
+     "twist",
      4
     ],
     [
@@ -127,6 +127,10 @@
     [
      "bell",
      8
+    ],
+    [
+     "twist",
+     4
     ],
     [
      "circlebounce",

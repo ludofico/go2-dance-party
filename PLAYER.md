@@ -58,7 +58,8 @@ Try a single move with the metronome: `.venv/bin/python tools/proto_custom_moves
 
 A foot lifts when the **zero-moment point** (ZMP) leaves the support polygon of the feet. Two things
 move it: the **static tilt** of the body (the centre of mass shifts) and the **angular acceleration**
-of the body (inertial torque I·α). We keep the ZMP within **half** of the support (margin K = 0.5):
+of the body (inertial torque I·α). We keep the ZMP within **60 %** of the support (margin K = 0.6; it was 0.5 until the show logs showed the
+firmware's own moves loading a foot down to 24–38 % while ours never went under 46 %):
 
     K·m·g·b  ≥  m·g·d·sin(φ_cap)  +  I·α_max     →     α_max = (K·m·g·b − m·g·d·sin φ_cap) / I
 
@@ -68,10 +69,13 @@ of the body (inertial torque I·α). We keep the ZMP within **half** of the supp
 | feet from trunk centre b | ±0.142 m across (roll), ±0.193 m along (pitch) | go2_description URDF (hip + thigh offsets) |
 | CoM lever d | 0.10 m | deliberately large (conservative) |
 | inertia I | 0.30 (roll), 0.68 (pitch) kg·m² | box model of the robot + m·d² |
-| tilt caps φ_cap | 0.5 roll, 0.45 pitch, 0.6 yaw rad | after the fall of 2026-12-14 |
+| tilt caps φ_cap | 0.55 roll, 0.45 pitch, 0.6 yaw rad | after the fall of 2026-12-14 |
 
-→ **α_max ≈ 9.7 (roll), 11.5 (pitch), 10 (yaw) rad/s²**, speed ≤ 1.8 rad/s combined.
-The `bell` that made the robot fall needed ~44 rad/s² — 4.5× the budget.
+→ **α_max ≈ 13.9 (roll), 15.6 (pitch), 10 (yaw) rad/s²**, speed ≤ 1.8 rad/s combined.
+The `bell` that made the robot fall needed ~44 rad/s² — 3× the budget.
+
+At 150 BPM a move that reverses every beat can only be small inside this budget (A ≤ α/ω²); the story
+gets its size from per-bar moves and its life from `twist` (stepping in place, Move on yaw ±25°).
 
 Every Euler command goes through `player.limit_step`: a second-order limiter (acceleration ≤ α_max per
 axis, combined speed ≤ ω_max, discrete-time braking so it never overshoots). `test_player.py` checks the

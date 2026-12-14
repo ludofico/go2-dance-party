@@ -15,6 +15,7 @@ Overrides file:
 """
 
 import json
+import math
 import sys
 import tomllib
 from pathlib import Path
@@ -155,6 +156,7 @@ def story(bm, st, bells=None):
       ["Heart", "end"]          Native Move closing the part     optional 3rd item: energy override
       ["Heart", 60]             Native Move starting at song time 60 s (earlier Custom Moves stop for it)
       ["tap", "bells", 55]      light tap on each sleigh-bell hit from 55 s to the next pinned step
+      ["twist", 4]              step in place turning ±25° around the part's heading, 4 bars (even, ≥ 2)
                                 (hits from choreo/<song>.bells.json, written by tools/analyze.py)
     Before the beat lock there is no grid: Custom Moves run on a free 1 s beat and nothing is snapped.
     """
@@ -235,6 +237,13 @@ def story(bm, st, bells=None):
                     continue
                 segs.append({"kind": "native", "move": move, "t0": t, "t1": t + dur})
                 t = snap(t + dur) if locked(t + dur) else t + dur + 0.3
+            elif move == "twist":  # legs step in place: Move on yaw, one ±25° cycle per 2 bars
+                b2 = 2 * (song_bar if locked(t) else 4 * free_beat)
+                t1 = min(t + b2 * max(1, round(arg / 2)), stop_at)
+                t1 = t + b2 * int((t1 - t) // b2)  # whole cycles only: it must end on the part's heading
+                if t1 > t:
+                    segs.append({"kind": "twist", "t0": t, "t1": t1, "base": 90 * k, "amp": 25, "period": b2})
+                    t = snap(t1)
             elif move == "Sit":
                 b = song_bar if locked(t) else 4 * free_beat
                 segs.append({"kind": "sit", "t0": t, "t1": t + 2 * b, "rise_at": t + 2 * b - RISESIT_S})
@@ -275,6 +284,8 @@ def check(ch):
             assert s["move"] in NATIVE_S or s["move"] == "RiseSit", s
         if s["kind"] == "turn":
             assert abs(s["to"] - s["from"]) / (s["t1"] - s["t0"]) <= 90, s  # ≤ 1.57 rad/s on average
+        if s["kind"] == "twist":
+            assert math.radians(s["amp"]) * 2 * math.pi / s["period"] <= 1.2, s  # peak yaw rate, under the 1.5 cap
         if s["kind"] == "custom":
             assert s["move"] in CUSTOM, s
     names = [p["native"] for p in ch["phrases"]]

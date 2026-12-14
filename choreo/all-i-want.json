@@ -166,21 +166,20 @@
    "period": 0.4
   },
   {
-   "kind": "custom",
-   "move": "wiggle",
-   "energy": "med",
+   "kind": "twist",
    "t0": 97.083,
-   "t1": 109.871,
-   "beat0": 97.083,
-   "period": 0.4
+   "t1": 106.674,
+   "base": 90,
+   "amp": 25,
+   "period": 3.197
   },
   {
    "kind": "custom",
    "move": "bounce_half",
-   "energy": "med",
-   "t0": 109.877,
+   "energy": "low",
+   "t0": 106.696,
    "t1": 113.081,
-   "beat0": 109.877,
+   "beat0": 106.696,
    "period": 0.4
   },
   {
@@ -206,13 +205,12 @@
    "period": 0.4
   },
   {
-   "kind": "custom",
-   "move": "head_tilt",
-   "energy": "med",
+   "kind": "twist",
    "t0": 127.478,
    "t1": 133.872,
-   "beat0": 127.478,
-   "period": 0.4
+   "base": 180,
+   "amp": 25,
+   "period": 3.197
   },
   {
    "kind": "custom",
@@ -231,10 +229,10 @@
   },
   {
    "kind": "custom",
-   "move": "shake",
+   "move": "head_tilt",
    "energy": "med",
    "t0": 143.476,
-   "t1": 145.075,
+   "t1": 149.87,
    "beat0": 143.476,
    "period": 0.4
   },
@@ -242,9 +240,9 @@
    "kind": "custom",
    "move": "circle4",
    "energy": "high",
-   "t0": 145.078,
+   "t0": 149.885,
    "t1": 156.27,
-   "beat0": 145.078,
+   "beat0": 149.885,
    "period": 0.4
   },
   {
@@ -261,28 +259,35 @@
    "t1": 162.972
   },
   {
-   "kind": "custom",
-   "move": "wiggle",
-   "energy": "high",
+   "kind": "twist",
    "t0": 164.281,
-   "t1": 170.675,
-   "beat0": 164.281,
-   "period": 0.4
+   "t1": 167.478,
+   "base": 270,
+   "amp": 25,
+   "period": 3.197
   },
   {
    "kind": "native",
    "move": "Content",
-   "t0": 170.667,
-   "t1": 175.067
+   "t0": 167.486,
+   "t1": 171.886
   },
   {
    "kind": "custom",
    "move": "bell",
    "energy": "med",
-   "t0": 175.473,
-   "t1": 188.261,
-   "beat0": 175.473,
+   "t0": 172.269,
+   "t1": 185.057,
+   "beat0": 172.269,
    "period": 0.4
+  },
+  {
+   "kind": "twist",
+   "t0": 185.063,
+   "t1": 188.26,
+   "base": 270,
+   "amp": 25,
+   "period": 3.197
   },
   {
    "kind": "custom",
