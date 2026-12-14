@@ -111,14 +111,16 @@ async def run(p, song, lead):
         while True:
             now = time.monotonic()
             t = audio.song_time(now)
-            if imu["yaw"] is not None and now - imu["t"] < 0.5:
+            fresh = imu["yaw"] is not None and now - imu["t"] < 0.5
+            if fresh:
                 if last is not None:
                     heading += wrap(imu["yaw"] - last)
                 last = imu["yaw"]
-            elif t > p["start"]:
-                print("no IMU state → stop")
+            elif t > p["start"] and now - imu["t"] > 3.0:  # real link loss, not a gap during a native move
+                print(f"  {t:6.1f}s  no robot state for 3 s → stop")
                 break
             if t >= p["end"] or audio.finished:
+                print(f"  {t:6.1f}s  end of the dance")
                 break
             while i < len(events) and events[i][0] <= t:
                 _, name, param = events[i]
@@ -126,7 +128,9 @@ async def run(p, song, lead):
                 print(f"  {t:6.1f}s  {name} {param or ''}")
                 i += 1
             turn = next((tr for tr in turns if tr[0] <= t < tr[1]), None)
-            if turn:  # heading target moves linearly across the turn, locked to the audio clock
+            if turn and not fresh:  # short state gap: hold still instead of turning blind
+                send(conn, "StopMove")
+            elif turn:  # heading target moves linearly across the turn, locked to the audio clock
                 t0, t1, goal = turn
                 target = goal - math.pi / 2 + (math.pi / 2) * min(1.0, (t + lead - t0) / (t1 - t0))
                 v = (math.pi / 2) / (t1 - t0) + K * (target - heading)
@@ -138,6 +142,9 @@ async def run(p, song, lead):
                 print(f"  turn to {math.degrees(turning[2]):.0f}° done: heading {math.degrees(heading):.1f}°")
                 turning = None
             await asyncio.sleep(1 / RATE)
+    except Exception as e:
+        print(f"\nstopped by error: {e!r}")
+        raise
     finally:
         send(conn, "StopMove")
         send(conn, "Pose", {"data": False})
