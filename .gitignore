@@ -2,3 +2,4 @@ assets/songs/
 .venv/
 __pycache__/
 .env
+logs/

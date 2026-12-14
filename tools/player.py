@@ -342,6 +342,8 @@ class Player:
 
     def on_enter(self, s):
         k = s["kind"]
+        logging.info("t=%6.1f  %-8s %s%s", self.t, k, s.get("move", ""),
+                     f" ({s['energy']})" if "energy" in s else f" → {s['to']}°" if k == "turn" else "")
         if k == "turn":
             self.set_pose(False)
             self.turning = s
@@ -408,6 +410,12 @@ class Player:
             for item in [p for p in self.pending if p[0] <= self.t]:
                 self.pending.remove(item)
                 self.fire(item[1])
+            if int(self.t) != int(self.t - 1.0 / RATE):  # 1 Hz telemetry: how close to the limits we are
+                feet = (f"{min(f / r for f, r in zip(self.feet, self.feet_ref) if r > 0):.0%}"
+                        if self.feet and self.feet_ref else "n/a")
+                rp = f"{math.degrees(self.rp[0]):+5.1f}°/{math.degrees(self.rp[1]):+5.1f}°" if self.rp else "n/a"
+                logging.info("t=%6.1f  telemetry roll/pitch %s  min foot load %s  heading %.0f°",
+                             self.t, rp, feet, math.degrees(self.heading))
             if self.pose_on and self.unsafe(now):
                 return
             if self.pose_on:

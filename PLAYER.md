@@ -27,6 +27,7 @@ Step by step:
 # the show
 GO2_IP=192.168.11.113 GO2_AES_KEY=<key> .venv/bin/python tools/player.py
 # phone: the URL printed at start, e.g. http://<mac-ip>:8080/?variant=A   (A/B/C layouts)
+# every show is logged to logs/show-<date-time>.log (moves with song time + 1 Hz telemetry)
 
 # without the robot
 .venv/bin/python tools/player.py --dry

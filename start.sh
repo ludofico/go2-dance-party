@@ -15,4 +15,7 @@ for s in $SONGS; do
   [ -f "choreo/$s.beatmap.json" ] || .venv/bin/python tools/beatmap.py "assets/songs/$s.mp3"
 done
 .venv/bin/python tools/choreo.py $SONGS
-exec .venv/bin/python tools/player.py "$@"
+mkdir -p logs
+LOG="logs/show-$(date +%Y%m%d-%H%M%S).log"
+echo "log: $LOG"
+.venv/bin/python -u tools/player.py "$@" 2>&1 | tee "$LOG"
