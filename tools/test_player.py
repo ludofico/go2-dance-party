@@ -46,10 +46,14 @@ for song in P.SONGS:
             assert np.all(np.abs(v) <= P.CAPS + 1e-6), (t, v)
             assert np.linalg.norm(v - prev) * P.RATE <= P.MAX_RATE + 0.05, (t, v, prev)
             prev, eulers = v, eulers + 1
+        elif name == "Move":
+            assert not pose and param["x"] == 0 and param["y"] == 0 and abs(param["z"]) <= P.TURN_MAX_RATE, (t, param)
         else:
             assert P.CMD[name] in P.ALLOWED
-            if name not in ("BalanceStand",):
+            if name not in ("BalanceStand", "StopMove"):
                 assert not pose or name == "RiseSit", f"{name} sent in Pose mode at {t:.2f}"
                 natives.append(name)
     assert pl.state == "done" and rec.log[-1][1] == "BalanceStand"
-    print(f"{song['id']:13} ok  euler frames {eulers:5d}  commands {' '.join(natives)}")
+    moves = sum(1 for _, n, _ in rec.log if n == "Move")
+    natives = [n for n in natives if n != "Move"]
+    print(f"{song['id']:13} ok  euler frames {eulers:5d}  move frames {moves:4d}  commands {' '.join(natives)}")

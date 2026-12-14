@@ -26,3 +26,4 @@ Corporate party; event covers public-performance rights → commercial hits.
 ## Comments
 
 - 2026-12-11: **4th Preset Song added**: *All I Want for Christmas Is You* — Mariah Carey (`assets/songs/all-i-want.mp3`, 150 BPM, rubato intro ~61 s). Show order no longer matters (separate Performances). Current file is a 128 kbps YouTube rip; Operator will try to get a better one.
+- 2026-12-14: **Show reduced to one song: All I Want for Christmas Is You** (Operator). Other beat maps kept, out of the player's list.

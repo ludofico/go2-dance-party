@@ -61,6 +61,9 @@ def circlebounce(b):
 
 MOVES = {"circle": circle, "circle4": circle_every(4), "circle2": circle_every(2),
          "bounce": bounce, "circlebounce": circlebounce}
+# Story moves from the player (ticket 'More Custom Moves'), adapted to this prototype's dict shape.
+from player import STORY  # noqa: E402
+MOVES.update({k: (lambda f: lambda b: dict(zip(("roll", "pitch", "yaw"), f(b))))(f) for k, f in STORY.items()})
 
 
 def envelope(t, total, beat):

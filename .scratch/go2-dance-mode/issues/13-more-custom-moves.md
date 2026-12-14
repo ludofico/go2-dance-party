@@ -8,3 +8,7 @@ Map: [Go2 Dance Mode](../map.md)
 ## Question
 
 Which further Custom Moves (Sway, Twist on yaw, Hit accent, Hold, others the agent proposes) earn a place in the show, under the Custom Move set's rules (Pose mode, 20 Hz, lead 0.15 s, caps, ≤2.5 rad/s combined)? Prototype each on the robot with the metronome and record shape, cycle, rate cap and verdict. Nice-to-have for today: the generator can start with the five accepted moves.
+
+## Comments
+
+- 2026-12-14: 9 story moves defined in `player.STORY` (look, play_bow, head_tilt, bell, wiggle, bounce_half, sniff, shake, sway); dry-checked within caps and 2.5 rad/s (shake/wiggle get trimmed small). **Not yet validated on the robot** — test with `proto_custom_moves.py`.

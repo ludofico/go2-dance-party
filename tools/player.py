@@ -33,10 +33,7 @@ from unitree_webrtc_connect.constants import DATA_CHANNEL_TYPE, RTC_TOPIC, WebRT
 from unitree_webrtc_connect.constants import SPORT_CMD_MCF as CMD
 from unitree_webrtc_connect.webrtc_driver import UnitreeWebRTCConnection
 
-SONGS = [
-    {"id": "stayin-alive", "title": "Stayin' Alive", "artist": "Bee Gees"},
-    {"id": "get-lucky", "title": "Get Lucky", "artist": "Daft Punk ft. Pharrell"},
-    {"id": "levels", "title": "Levels", "artist": "Avicii"},
+SONGS = [  # the show is one song; the other mapped songs (stayin-alive, get-lucky, levels) are kept out
     {"id": "all-i-want", "title": "All I Want for Christmas Is You", "artist": "Mariah Carey"},
 ]
 SPORT = RTC_TOPIC["SPORT_MOD"]
@@ -46,9 +43,11 @@ ENERGY = {"low": 0.4, "med": 0.7, "high": 1.0}
 MAX_RATE, MOVE_MAX_RATE = 2.5, {"circle2": 1.8}   # combined body angular speed (rad/s)
 LEAD_EULER, LEAD_NATIVE = 0.15, 0.0               # seconds (ticket 'Beat alignment')
 LINK_TIMEOUT, RECONNECT_S = 0.5, 30.0
+TURN_MAX_RATE, TURN_K, LEAD_TURN = 1.5, 1.5, 0.04  # in-place turns: rad/s cap, IMU gain (1/s), lead (spin_sync)
 RISESIT_S = 0.7
 ALLOWED = {CMD[k] for k in ("Hello", "Stretch", "Content", "Heart", "Scrape", "Sit", "RiseSit", "Pose",
-                            "Euler", "BalanceStand", "StopMove", "StandUp", "StandDown")}
+                            "Euler", "BalanceStand", "StopMove", "StandUp", "StandDown",
+                            "Move")}  # Move only from turn segments, yaw only, |z| <= TURN_MAX_RATE
 CFG = Path("choreo/show.json")  # {"sync_offset_ms": 0}
 
 
@@ -68,9 +67,28 @@ def circlebounce(b):
     return np.array([0.8 * c[0], 0.25 * c[1] + 0.75 * n[1], 0.0])
 
 
+def wave(x, sharp):
+    """sin wave whose sides dwell longer (sharp < 1) — a pendulum that snaps through the centre."""
+    v = math.sin(x)
+    return math.copysign(abs(v) ** sharp, v)
+
+
+# Story moves (ticket 'More Custom Moves'), b = dance beats; pitch + = nose down. Not yet validated on the robot.
+STORY = {
+    "look": lambda b: np.array([0.0, -0.3, 0.8 * math.sin(2 * math.pi * b / 8)]),   # scan the audience
+    "play_bow": lambda b: np.array([0.0, (0.5 - 0.5 * math.cos(2 * math.pi * b / 8)) ** 0.6, 0.0]),  # dog bow
+    "head_tilt": lambda b: np.array([0.8 * math.tanh(3 * math.sin(2 * math.pi * b / 8)) / math.tanh(3), 0.0, 0.0]),
+    "bell": lambda b: np.array([wave(math.pi * b, 0.5), 0.0, 0.0]),                    # one swing / 2 beats
+    "wiggle": lambda b: np.array([0.0, 0.0, 0.5 * math.sin(2 * math.pi * b)]),         # tail wag on the beat
+    "bounce_half": lambda b: bounce(b / 2),
+    "sniff": lambda b: np.array([0.0, 0.55 + 0.25 * math.cos(4 * math.pi * b), 0.0]),  # nose low, quick nods
+    "shake": lambda b: np.array([0.6 * math.sin(4 * math.pi * b), 0.0, 0.0]),          # dog shaking off water
+    "sway": lambda b: np.array([math.sin(2 * math.pi * b / 4), 0.0, 0.0]),             # side to side per bar
+}
+
 # Validated on the robot in ticket 'Custom Move set' (values in [-1, 1] before scaling).
 SHAPES = {"circle": circle_every(8), "circle4": circle_every(4), "circle2": circle_every(2),
-          "bounce": bounce, "circlebounce": circlebounce}
+          "bounce": bounce, "circlebounce": circlebounce, **STORY}
 
 
 def ease(x):
@@ -158,6 +176,7 @@ class Player:
         self.state, self.msg, self.song, self.done = "connecting", "", 0, []
         self.ch, self.seg_i, self.t0s, self.pending = None, 0, [], []
         self.pose_on, self.prev, self.last_state, self.battery = False, np.zeros(3), time.monotonic(), None
+        self.yaw, self.heading, self.turning = None, 0.0, None  # IMU yaw, integrated heading (rad), active turn
         self.resume_t, self.stop_at, self.t = 0.0, 0.0, 0.0
         self.snapshot = {}
 
@@ -177,8 +196,13 @@ class Player:
             self.fire("Pose", {"data": on})
             self.pose_on, self.prev = on, np.zeros(3)
 
-    def on_state(self, _msg):
+    def on_state(self, msg):
         self.last_state = time.monotonic()
+        rpy = ((msg.get("data") or {}).get("imu_state") or {}).get("rpy")
+        if rpy:
+            if self.yaw is not None:
+                self.heading += (rpy[2] - self.yaw + math.pi) % (2 * math.pi) - math.pi
+            self.yaw = rpy[2]
 
     def on_low(self, msg):
         soc = ((msg.get("data") or {}).get("bms_state") or {}).get("soc")
@@ -205,9 +229,12 @@ class Player:
         elif name == "start" and self.state in ("idle", "done"):
             await self.start()
         elif name == "stop" and self.state == "playing":
+            if self.turning:
+                self.end_turn()
             self.audio.fade(1.0)
             self.state, self.stop_at, self.msg = "stopping", time.monotonic(), "Fermato dall'Operator"
         elif name == "estop":
+            self.turning = None
             self.audio.fade(0.005)
             self.fire("StopMove")
             self.set_pose(False)
@@ -240,6 +267,7 @@ class Player:
         self.ch = json.loads(Path(f"choreo/{sid}.json").read_text())
         await asyncio.to_thread(self.audio.load, f"assets/songs/{sid}.mp3")
         self.t0s = [s["t0"] for s in self.ch["segments"]]
+        self.heading, self.turning = 0.0, None  # turns are relative to where the robot faces at START
         if self.ch["start_seated"]:
             self.set_pose(False)
             self.fire("Sit")
@@ -263,7 +291,10 @@ class Player:
 
     def on_enter(self, s):
         k = s["kind"]
-        if k == "custom":
+        if k == "turn":
+            self.set_pose(False)
+            self.turning = s
+        elif k == "custom":
             self.set_pose(True)
         elif k == "native":
             self.set_pose(False)
@@ -314,6 +345,8 @@ class Player:
         if self.state == "playing":
             self.t = self.audio.song_time(now) + self.cfg["sync_offset_ms"] / 1000.0
             segs = self.ch["segments"]
+            if self.turning and self.t >= self.turning["t1"]:
+                self.end_turn()
             while self.seg_i < len(segs) and segs[self.seg_i]["t0"] <= self.t + LEAD_NATIVE:
                 self.on_enter(segs[self.seg_i])
                 self.seg_i += 1
@@ -322,6 +355,8 @@ class Player:
                 self.fire(item[1])
             if self.pose_on:
                 self.send_euler(*self.pose_at(self.t + LEAD_EULER))
+            if self.turning:
+                self.drive_turn()
             if self.audio.finished or self.t >= self.ch["duration_s"]:
                 self.finish()
         elif self.state == "stopping":
@@ -332,7 +367,25 @@ class Player:
                 self.fire("BalanceStand")
                 self.state = "idle"
 
+    def drive_turn(self):
+        """Heading target moves linearly across the turn, locked to the audio clock; IMU closes the loop."""
+        s = self.turning
+        a, b = math.radians(s["from"]), math.radians(s["to"])
+        target = a + (b - a) * min(max((self.t + LEAD_TURN - s["t0"]) / (s["t1"] - s["t0"]), 0.0), 1.0)
+        if self.dry:
+            self.heading = target  # no IMU in dry mode
+        v = (b - a) / (s["t1"] - s["t0"]) + TURN_K * (target - self.heading)
+        self.fire("Move", {"x": 0.0, "y": 0.0, "z": round(float(np.clip(v, -TURN_MAX_RATE, TURN_MAX_RATE)), 3)})
+
+    def end_turn(self):
+        self.fire("StopMove")
+        self.fire("BalanceStand")
+        logging.info("turn to %d° done: heading %.1f°", self.turning["to"], math.degrees(self.heading))
+        self.turning = None
+
     def finish(self):
+        if self.turning:
+            self.end_turn()
         self.set_pose(False)
         self.fire("BalanceStand")
         if self.song not in self.done:
@@ -341,6 +394,7 @@ class Player:
         self.song = min(self.song + 1, len(SONGS) - 1)
 
     def on_link_lost(self):
+        self.turning = None  # cannot command the robot now; reconnect sends neutral + BalanceStand
         self.audio.fade(0.3)
         self.resume_t = self.phrase_start(self.t)
         self.state, self.msg = "link_lost", "LINK PERSO: musica in pausa, riconnessione…"

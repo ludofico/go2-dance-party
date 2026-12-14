@@ -45,3 +45,7 @@ Given the chosen topology: how does the phone E-stop reach the robot, what heart
 4. Speaker wired to the Mac; volume checked.
 5. Mac and phone on the show Wi-Fi; remote page open.
 6. Zone taped and clear.
+
+## Comments
+
+- 2026-12-14: Operator amendment: `Move` allowed in the show **only for in-place turns** (story segments `turn`): yaw only, x=y=0, |z| ≤ 1.5 rad/s, Pose off, 1 bar per 90°, IMU closed loop, StopMove + BalanceStand at the end. Enforced in player.py and test_player.py.
