@@ -22,6 +22,7 @@ from unitree_webrtc_connect.webrtc_driver import UnitreeWebRTCConnection
 
 # Safe-near-crowd candidates only: no flips, jumps, pounces, handstands, walking gaits.
 CANDIDATES = [
+    ("Move", {"x": 0.0, "y": 0.0, "z": 0.0}),
     ("Hello", {}),
     ("Stretch", {}),
     ("Heart", {}),
