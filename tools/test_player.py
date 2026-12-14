@@ -23,6 +23,22 @@ class Recorder(P.DryConn):
         self.log.append((self.t, name, json.loads(data["parameter"]) if data["parameter"] else None))
 
 
+def perform(pl, rec, song_id):
+    """One full dry Performance on an existing player (as when START is pressed again)."""
+    pl.ch = json.load(open(f"choreo/{song_id}.json"))
+    pl.t0s = [s["t0"] for s in pl.ch["segments"]]
+    sim = {"t": 0.0}
+    pl.audio.song_time = lambda now: sim["t"]
+    pl.audio.finished = False
+    pl.state = "playing"
+    pl.play_from(0.0)
+    pl.audio.start = lambda t=0.0: None
+    while pl.state == "playing":
+        rec.t = sim["t"]
+        pl.tick()
+        sim["t"] += 1 / P.RATE
+
+
 for song in P.SONGS:
     pl = P.Player(None, None, dry=True)
     pl.conn = rec = Recorder()
@@ -61,3 +77,18 @@ for song in P.SONGS:
     natives = [n for n in natives if n != "Move"]
     print(f"{song['id']:13} ok  euler frames {eulers:5d}  move frames {moves:4d}  accel use {100 * acc_use:.0f}%"
           f"  commands {' '.join(natives)}")
+
+
+# Regression (2026-12-14 run 3): a second Performance on the same player must re-enable Pose for its Custom Moves.
+for song in P.SONGS:
+    pl = P.Player(None, None, dry=True)
+    pl.conn = rec = Recorder()
+    pl.audio.start = lambda t=0.0: None
+    perform(pl, rec, song["id"])
+    n_first = len(rec.log)
+    perform(pl, rec, song["id"])
+    second = rec.log[n_first:]
+    first_custom = next(s["t0"] for s in pl.ch["segments"] if s["kind"] == "custom")
+    pose_on = [t for t, n, p in second if n == "Pose" and p["data"]]
+    assert pose_on and pose_on[0] <= first_custom + 1.0, f"second run: Pose on at {pose_on[:1]}, first custom at {first_custom}"
+    print(f"{song['id']:13} ok  second Performance re-enables Pose at {pose_on[0]:.1f}s")

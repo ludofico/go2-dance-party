@@ -320,6 +320,7 @@ class Player:
             CFG.write_text(json.dumps(self.cfg))
 
     async def safe_act(self, name, arg):
+        logging.info("operator: %s%s (state %s)", name, f" {arg}" if arg is not None else "", self.state)
         try:
             await self.act(name, arg)
         except Exception as e:
@@ -347,6 +348,7 @@ class Player:
         seg = self.ch["segments"][max(self.seg_i, 0)]
         self.seg_i = max(self.seg_i, 0) + (1 if seg["t0"] < t - 1e-3 else 0)  # skip a segment already underway
         self.pending, self.prev, self.vel = [], np.zeros(3), np.zeros(3)
+        self.settle_until = -1.0  # song-time based: a value left by a previous Performance would defer Pose for ever
         self.feet_ref = list(self.feet) if self.feet else None  # standing load per foot, taken before dancing
         if self.feet_ref is None and not self.dry:
             logging.warning("no foot-force data from the robot: foot-lift guard OFF (tilt guard still on)")
