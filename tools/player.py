@@ -39,7 +39,7 @@ SONGS = [  # the show is one song; the other mapped songs (stayin-alive, get-luc
 SPORT = RTC_TOPIC["SPORT_MOD"]
 RATE = 20.0                                       # Euler stream rate (Hz)
 CAPS = np.array([0.72, 0.54, 0.72])               # roll, pitch, yaw (rad), Pose-mode
-ENERGY = {"low": 0.4, "med": 0.7, "high": 1.0}
+ENERGY = {"low": 0.65, "med": 0.85, "high": 1.0}  # raised: 0.4/0.7 read as imperceptible in the story
 MAX_RATE, MOVE_MAX_RATE = 2.5, {"circle2": 1.8}   # combined body angular speed (rad/s)
 LEAD_EULER, LEAD_NATIVE = 0.15, 0.0               # seconds (ticket 'Beat alignment')
 LINK_TIMEOUT, RECONNECT_S = 0.5, 30.0
@@ -75,15 +75,15 @@ def wave(x, sharp):
 
 # Story moves (ticket 'More Custom Moves'), b = dance beats; pitch + = nose down. Not yet validated on the robot.
 STORY = {
-    "look": lambda b: np.array([0.0, -0.3, 0.8 * math.sin(2 * math.pi * b / 8)]),   # scan the audience
+    "look": lambda b: np.array([0.0, -0.6, math.sin(2 * math.pi * b / 8)]),               # scan the audience
     "play_bow": lambda b: np.array([0.0, (0.5 - 0.5 * math.cos(2 * math.pi * b / 8)) ** 0.6, 0.0]),  # dog bow
-    "head_tilt": lambda b: np.array([0.8 * math.tanh(3 * math.sin(2 * math.pi * b / 8)) / math.tanh(3), 0.0, 0.0]),
-    "bell": lambda b: np.array([wave(math.pi * b, 0.5), 0.0, 0.0]),                    # one swing / 2 beats
-    "wiggle": lambda b: np.array([0.0, 0.0, 0.5 * math.sin(2 * math.pi * b)]),         # tail wag on the beat
+    "head_tilt": lambda b: np.array([math.tanh(3 * math.sin(2 * math.pi * b / 8)) / math.tanh(3), 0.0, 0.0]),
+    "bell": lambda b: np.array([wave(math.pi * b, 0.5), 0.0, 0.0]),                       # one swing / 2 beats
+    "wiggle": lambda b: np.array([0.0, 0.0, math.sin(2 * math.pi * b)]),                  # tail wag, 1 / beat
     "bounce_half": lambda b: bounce(b / 2),
-    "sniff": lambda b: np.array([0.0, 0.55 + 0.25 * math.cos(4 * math.pi * b), 0.0]),  # nose low, quick nods
-    "shake": lambda b: np.array([0.6 * math.sin(4 * math.pi * b), 0.0, 0.0]),          # dog shaking off water
-    "sway": lambda b: np.array([math.sin(2 * math.pi * b / 4), 0.0, 0.0]),             # side to side per bar
+    "sniff": lambda b: np.array([0.0, 0.5 + 0.5 * math.cos(2 * math.pi * b), 0.0]),       # nose down on each beat
+    "shake": lambda b: np.array([math.sin(2 * math.pi * b), 0.0, 0.0]),                   # shake off water, 1 / beat
+    "sway": lambda b: np.array([math.sin(2 * math.pi * b / 4), 0.0, 0.0]),                # side to side per bar
 }
 
 # Validated on the robot in ticket 'Custom Move set' (values in [-1, 1] before scaling).
@@ -317,7 +317,7 @@ class Player:
         def val(seg):
             return SHAPES[seg["move"]]((te - seg["beat0"]) / seg["period"]) * ENERGY[seg["energy"]] * gain * CAPS
 
-        v, per = val(s), s["period"]
+        v, per = val(s), s["period"] / 2  # half-beat fades: full-beat ones read as dead time
         prev = segs[i - 1] if i > 0 else None
         nxt = segs[i + 1] if i + 1 < len(segs) else None
         if not (prev and prev["kind"] == "custom" and abs(prev["t1"] - s["t0"]) < 0.06):

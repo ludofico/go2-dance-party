@@ -1,17 +1,148 @@
 {
  "song": "all-i-want",
  "start_seated": true,
- "gain": 0.8,
+ "gain": 1.0,
  "parts": [
-  {"name": "Waking up", "energy": "low",
-   "steps": [["wait", 1], ["RiseSit"], ["Hello"], ["look", 5], ["play_bow", 2], ["Stretch"], ["look", "fill"]]},
-  {"name": "What's this song?!", "energy": "med",
-   "steps": [["Hello"], ["head_tilt", "lock"], ["bell", 8], ["wiggle", 8], ["bounce_half", "fill"]]},
-  {"name": "Curiosity", "energy": "med",
-   "steps": [["Hello"], ["sniff", 4], ["head_tilt", 4], ["circle4", 4], ["Sit"], ["shake", 1], ["circle4", "fill"]]},
-  {"name": "Party", "energy": "high",
-   "steps": [["Hello"], ["wiggle", 4], ["Content"], ["bell", 8], ["circlebounce", "fill"]]},
-  {"name": "Goodbye", "energy": "low",
-   "steps": [["Hello"], ["sway", 8], ["look", 4], ["play_bow", 2], ["sway", "fill"], ["Heart", "end"]]}
+  {
+   "name": "Waking up",
+   "energy": "low",
+   "steps": [
+    [
+     "wait",
+     1
+    ],
+    [
+     "RiseSit"
+    ],
+    [
+     "Hello"
+    ],
+    [
+     "look",
+     5
+    ],
+    [
+     "play_bow",
+     2
+    ],
+    [
+     "Stretch"
+    ],
+    [
+     "look",
+     "fill"
+    ]
+   ]
+  },
+  {
+   "name": "What's this song?!",
+   "energy": "med",
+   "steps": [
+    [
+     "Hello"
+    ],
+    [
+     "head_tilt",
+     "lock"
+    ],
+    [
+     "bell",
+     8
+    ],
+    [
+     "wiggle",
+     8
+    ],
+    [
+     "bounce_half",
+     "fill"
+    ]
+   ]
+  },
+  {
+   "name": "Curiosity",
+   "energy": "med",
+   "steps": [
+    [
+     "Hello"
+    ],
+    [
+     "sniff",
+     4
+    ],
+    [
+     "head_tilt",
+     4
+    ],
+    [
+     "circle4",
+     4
+    ],
+    [
+     "Sit"
+    ],
+    [
+     "shake",
+     1
+    ],
+    [
+     "circle4",
+     "fill"
+    ]
+   ]
+  },
+  {
+   "name": "Party",
+   "energy": "high",
+   "steps": [
+    [
+     "Hello"
+    ],
+    [
+     "wiggle",
+     4
+    ],
+    [
+     "Content"
+    ],
+    [
+     "bell",
+     8
+    ],
+    [
+     "circlebounce",
+     "fill"
+    ]
+   ]
+  },
+  {
+   "name": "Goodbye",
+   "energy": "low",
+   "steps": [
+    [
+     "Hello"
+    ],
+    [
+     "sway",
+     8
+    ],
+    [
+     "look",
+     4
+    ],
+    [
+     "play_bow",
+     2
+    ],
+    [
+     "sway",
+     "fill"
+    ],
+    [
+     "Heart",
+     "end"
+    ]
+   ]
+  }
  ]
 }

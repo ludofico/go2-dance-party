@@ -157,7 +157,7 @@ def story(bm, st):
     factor = FAST_FACTOR if bm["bpm"] > FAST_BPM else 1.0
     lock, end = bm["lock_s"], bm["duration_s"]
     bars = [t for t in bm["beats_s"][bm["downbeat_index"]::4] if t >= lock - 0.05]
-    song_bar, free_beat = 4 * period, 1.0
+    song_bar, free_beat = 4 * period, period / factor  # the intro moves on the same pulse as the dance
 
     def locked(t):
         return t >= lock - 0.05

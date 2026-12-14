@@ -4,7 +4,7 @@
  "dance_factor": 0.5,
  "duration_s": 242.869,
  "start_seated": true,
- "gain": 0.8,
+ "gain": 1.0,
  "phrases": [
   {
    "t0": 0.0,
@@ -65,33 +65,33 @@
    "move": "look",
    "energy": "low",
    "t0": 7.0,
-   "t1": 27.0,
+   "t1": 22.985,
    "beat0": 7.0,
-   "period": 1.0
+   "period": 0.799
   },
   {
    "kind": "custom",
    "move": "play_bow",
    "energy": "low",
-   "t0": 27.0,
-   "t1": 35.0,
-   "beat0": 27.0,
-   "period": 1.0
+   "t0": 22.985,
+   "t1": 29.379,
+   "beat0": 22.985,
+   "period": 0.799
   },
   {
    "kind": "native",
    "move": "Stretch",
-   "t0": 35.0,
-   "t1": 39.4
+   "t0": 29.379,
+   "t1": 33.779
   },
   {
    "kind": "custom",
    "move": "look",
    "energy": "low",
-   "t0": 39.7,
+   "t0": 34.079,
    "t1": 48.574,
-   "beat0": 39.7,
-   "period": 1.0
+   "beat0": 34.079,
+   "period": 0.799
   },
   {
    "kind": "turn",
@@ -113,7 +113,7 @@
    "t0": 55.172,
    "t1": 61.904,
    "beat0": 55.172,
-   "period": 1.0
+   "period": 0.799
   },
   {
    "kind": "custom",
