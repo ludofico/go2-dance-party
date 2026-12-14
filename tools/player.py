@@ -75,6 +75,7 @@ ALLOWED = {CMD[k] for k in ("Hello", "Stretch", "Content", "Heart", "Scrape", "S
 CFG = Path("choreo/show.json")  # {"sync_offset_ms": 0}
 ACC_MAX = accel_limits(CAPS)  # ≈ [14.5, 15.6, 10] rad/s² — bell before the fall needed ~44
 TAP_W = 0.4        # s, width of a bell tap (= the minimum gap between taps)
+GROOVE = 0.25      # nod on every 2nd beat on top of beat-locked Custom Moves, as a fraction of the pitch cap
 TILT_ABORT = 0.15   # rad beyond the caps measured on the IMU ⇒ stop dancing
 FOOT_LIFT = 0.2     # a foot below 20 % of its standing load for > 0.1 s ⇒ stop dancing
 
@@ -385,8 +386,12 @@ class Player:
                 dt = te - seg["hits"][k] if k is not None else 1.0
                 p = math.cos(math.pi * dt / TAP_W) ** 2 if abs(dt) < TAP_W / 2 else 0.0
                 shape = np.array([0.6 * (-1) ** k * p, p, 0.0]) if k is not None else np.zeros(3)
+                shape += np.array([0.35 * math.sin(2 * math.pi * (te - seg["beat0"]) / seg["period"] / 4), 0, 0])
             else:
-                shape = SHAPES[seg["move"]]((te - seg["beat0"]) / seg["period"])
+                b = (te - seg["beat0"]) / seg["period"]
+                shape = SHAPES[seg["move"]](b)
+                if seg.get("groove"):  # rhythm: a nod peaking on every 2nd beat
+                    shape = shape + np.array([0.0, GROOVE * math.cos(math.pi * ((b / 2) % 1.0)) ** 2, 0.0])
             return shape * ENERGY[seg["energy"]] * gain * CAPS
 
         v, per = val(s), s["period"] / 2  # half-beat fades: full-beat ones read as dead time

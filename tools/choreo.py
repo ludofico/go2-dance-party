@@ -26,6 +26,7 @@ import numpy as np
 NATIVE_S = {"Hello": 4.7, "Stretch": 4.4, "Content": 4.0, "Heart": 6.0, "Scrape": 6.8}
 SIT_S, RISESIT_S = 1.2, 0.7
 NATIVE_SETTLE = 0.4  # the player fires Native Moves this long after their segment start (see player.py)
+NATIVE_TAIL = 0.1    # extra time after a Native Move before the next command, so it is never cut short
 POOLS = {"low": ["circle"], "med": ["circle4", "bounce"], "high": ["circlebounce", "circle2"]}
 STORY_CUSTOM = {"look", "play_bow", "head_tilt", "bell", "wiggle", "bounce_half", "sniff", "shake", "sway",
                 "circle4", "circlebounce", "circle", "bounce", "circle2", "tap"}
@@ -172,6 +173,9 @@ def story(bm, st, bells=None):
     def snap(t):  # next bar line at or after t once locked
         return next((b for b in bars if b >= t - 0.05), t) if locked(t) else t
 
+    def bar_floor(t):  # bar line at or before t: Custom Moves keep the grid's phase even when starting mid-bar
+        return max([b for b in bars if b <= t + 0.05] or [t]) if locked(t) else t
+
     beat_t, beat_e = np.array(bm["beats_s"]), np.array(bm["energy_per_beat"])
     e_lo, e_hi = np.quantile(beat_e[beat_t >= lock], [1 / 3, 2 / 3])
 
@@ -228,7 +232,7 @@ def story(bm, st, bells=None):
                              "beat0": t, "period": period / factor, "hits": hits})
                 t = stop_at
             elif move in NATIVE_S or move == "RiseSit":
-                dur = NATIVE_SETTLE + NATIVE_S.get(move, RISESIT_S)
+                dur = NATIVE_SETTLE + NATIVE_S.get(move, RISESIT_S) + NATIVE_TAIL
                 if i in pinned:
                     assert pinned[i] >= t - 0.05, f"{move} pinned at {arg}s but the part is already at {t:.1f}s"
                     t = pinned[i]
@@ -236,7 +240,7 @@ def story(bm, st, bells=None):
                     print(f"  ! {part['name']}: no room for {move} at {t:.1f}s, skipped")
                     continue
                 segs.append({"kind": "native", "move": move, "t0": t, "t1": t + dur})
-                t = snap(t + dur) if locked(t + dur) else t + dur + 0.3
+                t = t + dur  # no wait for the bar line: the next Custom Move keeps the grid phase (bar_floor)
             elif move == "twist":  # legs step in place: Move on yaw, one ±25° cycle per 2 bars
                 b2 = 2 * (song_bar if locked(t) else 4 * free_beat)
                 t1 = min(t + b2 * max(1, round(arg / 2)), stop_at)
@@ -247,7 +251,7 @@ def story(bm, st, bells=None):
             elif move == "Sit":
                 b = song_bar if locked(t) else 4 * free_beat
                 segs.append({"kind": "sit", "t0": t, "t1": t + 2 * b, "rise_at": t + 2 * b - RISESIT_S})
-                t = snap(t + 2 * b)
+                t = t + 2 * b
             else:
                 assert move in STORY_CUSTOM, f"unknown move {move}"
                 if arg == "fill":
@@ -255,14 +259,14 @@ def story(bm, st, bells=None):
                 elif arg == "lock":
                     t1 = bars[0]
                 else:
-                    t1 = t + arg * (song_bar if locked(t) else 4 * free_beat)
+                    t1 = bar_floor(t) + arg * (song_bar if locked(t) else 4 * free_beat)
                 t1 = min(t1, close_t, stop_at)
                 if t1 - t < 0.5:
                     continue
                 segs.append({"kind": "custom", "move": move, "energy": level(t, t1, energy), "t0": t, "t1": t1,
-                             "beat0": t,
+                             "beat0": bar_floor(t), "groove": locked(t),
                              "period": period / factor if locked(t) else free_beat})
-                t = snap(t1)
+                t = t1
     r = lambda v: round(float(v), 3)
     for x in segs + phrases:
         for key in ("t0", "t1", "beat0", "period", "rise_at"):
