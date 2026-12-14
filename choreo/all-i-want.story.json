@@ -3,6 +3,7 @@
  "start_seated": true,
  "gain": 1.0,
  "dance_factor": 1.0,
+ "first_part_s": 70,
  "parts": [
   {
    "name": "Waking up",
@@ -20,7 +21,7 @@
     ],
     [
      "look",
-     5
+     8
     ],
     [
      "play_bow",
@@ -30,7 +31,19 @@
      "Stretch"
     ],
     [
-     "look",
+     "sway",
+     8
+    ],
+    [
+     "head_tilt",
+     "fill"
+    ],
+    [
+     "Heart",
+     60
+    ],
+    [
+     "bell",
      "fill"
     ]
    ]
@@ -44,11 +57,7 @@
     ],
     [
      "head_tilt",
-     "fill"
-    ],
-    [
-     "Heart",
-     60
+     4
     ],
     [
      "bell",
