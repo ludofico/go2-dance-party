@@ -43,7 +43,8 @@ PYTHONPATH=tools .venv/bin/python tools/test_player.py
 
 ## The story (All I Want for Christmas Is You)
 
-`choreo/all-i-want.story.json`: 5 parts of ~48 s, each opened by a 1-bar 90° turn (parts 2-5) and Hello.
+`choreo/all-i-want.story.json`: `"window": [50, 180]` plays 50 s → 180 s of the song (2:10, music fades out at
+the end) with the same choreography cut to it. The full story has 5 parts of ~48 s, each opened by a 1-bar 90° turn (parts 2-5) and Hello.
 Edit the steps, then re-run `choreo.py` (or `./start.sh`). Step forms are documented in `tools/choreo.py` → `story()`.
 Try a single move with the metronome: `.venv/bin/python tools/proto_custom_moves.py` → `look 75 med 4`.
 

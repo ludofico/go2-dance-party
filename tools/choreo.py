@@ -160,6 +160,7 @@ def story(bm, st, bells=None):
       ["twist", 4]              step in place turning ±25° around the part's heading, 4 bars (even, ≥ 2)
                                 (hits from choreo/<song>.bells.json, written by tools/analyze.py)
     Before the beat lock there is no grid: Custom Moves run on a free 1 s beat and nothing is snapped.
+    "window": [50, 180] in the story plays only that span of the song with the same choreography, cut.
     """
     period = 60.0 / bm["bpm"]
     factor = st.get("dance_factor", FAST_FACTOR if bm["bpm"] > FAST_BPM else 1.0)
@@ -267,13 +268,23 @@ def story(bm, st, bells=None):
                              "beat0": bar_floor(t), "groove": locked(t),
                              "period": period / factor if locked(t) else free_beat})
                 t = t1
+    # Optional window: the same choreography, cut to [begin, stop] of the song. Custom Moves are trimmed (they
+    # keep their beat phase); Native Moves, turns, twists and sits are kept only if they fit entirely.
+    begin, stop = st.get("window", [0.0, end])
+    whole = lambda x: x["kind"] in ("native", "turn", "twist", "sit", "sit_rise")
+    segs = [dict(x, t0=max(x["t0"], begin), t1=min(x["t1"], stop)) for x in segs
+            if (x["t0"] >= begin and x["t1"] <= stop) or (not whole(x) and x["t1"] > begin and x["t0"] < stop)]
+    segs = [x for x in segs if x["t1"] - x["t0"] >= 0.5]
+    phrases = [dict(p, t0=max(p["t0"], begin), t1=min(p["t1"], stop)) for p in phrases
+               if p["t1"] > begin and p["t0"] < stop]
+    end = stop
     r = lambda v: round(float(v), 3)
     for x in segs + phrases:
         for key in ("t0", "t1", "beat0", "period", "rise_at"):
             if key in x:
                 x[key] = r(x[key])
-    return {"song": bm["song"], "bpm": bm["bpm"], "dance_factor": factor, "duration_s": end,
-            "start_seated": st.get("start_seated", False), "gain": st.get("gain", 0.8),
+    return {"song": bm["song"], "bpm": bm["bpm"], "dance_factor": factor, "duration_s": end, "start_s": begin,
+            "start_seated": st.get("start_seated", False) and begin == 0, "gain": st.get("gain", 0.8),
             "phrases": phrases, "segments": segs, "story": True}
 
 

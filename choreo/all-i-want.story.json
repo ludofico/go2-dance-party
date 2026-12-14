@@ -1,5 +1,9 @@
 {
  "song": "all-i-want",
+ "window": [
+  50,
+  180
+ ],
  "start_seated": true,
  "gain": 1.0,
  "dance_factor": 1.0,

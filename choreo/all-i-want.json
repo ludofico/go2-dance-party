@@ -2,12 +2,13 @@
  "song": "all-i-want",
  "bpm": 150.14,
  "dance_factor": 1.0,
- "duration_s": 242.869,
- "start_seated": true,
+ "duration_s": 180,
+ "start_s": 50,
+ "start_seated": false,
  "gain": 1.0,
  "phrases": [
   {
-   "t0": 0.0,
+   "t0": 50.0,
    "t1": 69.892,
    "level": "low",
    "move": null,
@@ -32,75 +33,19 @@
   },
   {
    "t0": 156.27,
-   "t1": 199.459,
+   "t1": 180.0,
    "level": "auto",
    "move": null,
    "native": null,
    "name": "Party"
-  },
-  {
-   "t0": 199.459,
-   "t1": 242.869,
-   "level": "auto",
-   "move": null,
-   "native": null,
-   "name": "Goodbye"
   }
  ],
  "segments": [
   {
-   "kind": "native",
-   "move": "RiseSit",
-   "t0": 1.0,
-   "t1": 2.2
-  },
-  {
-   "kind": "native",
-   "move": "Hello",
-   "t0": 2.2,
-   "t1": 7.4
-  },
-  {
-   "kind": "custom",
-   "move": "look",
-   "energy": "low",
-   "t0": 7.4,
-   "t1": 20.188,
-   "beat0": 7.4,
-   "groove": false,
-   "period": 0.4
-  },
-  {
-   "kind": "custom",
-   "move": "play_bow",
-   "energy": "low",
-   "t0": 20.188,
-   "t1": 23.385,
-   "beat0": 20.188,
-   "groove": false,
-   "period": 0.4
-  },
-  {
-   "kind": "native",
-   "move": "Stretch",
-   "t0": 23.385,
-   "t1": 28.285
-  },
-  {
-   "kind": "custom",
-   "move": "sway",
-   "energy": "low",
-   "t0": 28.285,
-   "t1": 41.073,
-   "beat0": 28.285,
-   "groove": false,
-   "period": 0.4
-  },
-  {
    "kind": "custom",
    "move": "head_tilt",
    "energy": "low",
-   "t0": 41.073,
+   "t0": 50.0,
    "t1": 55.0,
    "beat0": 41.073,
    "groove": false,
@@ -299,93 +244,10 @@
    "move": "strike",
    "energy": "high",
    "t0": 178.1,
-   "t1": 180.272,
+   "t1": 180.0,
    "beat0": 177.075,
    "groove": true,
    "period": 0.4
-  },
-  {
-   "kind": "native",
-   "move": "Content",
-   "t0": 180.272,
-   "t1": 184.772
-  },
-  {
-   "kind": "twist",
-   "t0": 184.772,
-   "t1": 191.166,
-   "base": 270,
-   "amp": 25,
-   "period": 3.197
-  },
-  {
-   "kind": "custom",
-   "move": "circlebounce",
-   "energy": "med",
-   "t0": 191.472,
-   "t1": 199.459,
-   "beat0": 191.472,
-   "groove": true,
-   "period": 0.4
-  },
-  {
-   "kind": "turn",
-   "t0": 199.459,
-   "t1": 201.058,
-   "from": 270,
-   "to": 360
-  },
-  {
-   "kind": "native",
-   "move": "Hello",
-   "t0": 201.062,
-   "t1": 206.262
-  },
-  {
-   "kind": "custom",
-   "move": "sway",
-   "energy": "high",
-   "t0": 206.262,
-   "t1": 218.656,
-   "beat0": 205.868,
-   "groove": true,
-   "period": 0.4
-  },
-  {
-   "kind": "custom",
-   "move": "look",
-   "energy": "low",
-   "t0": 218.656,
-   "t1": 225.056,
-   "beat0": 218.662,
-   "groove": true,
-   "period": 0.4
-  },
-  {
-   "kind": "custom",
-   "move": "play_bow",
-   "energy": "low",
-   "t0": 225.056,
-   "t1": 228.245,
-   "beat0": 225.048,
-   "groove": true,
-   "period": 0.4
-  },
-  {
-   "kind": "custom",
-   "move": "sway",
-   "energy": "low",
-   "t0": 228.245,
-   "t1": 236.263,
-   "beat0": 228.252,
-   "groove": true,
-   "period": 0.4
-  },
-  {
-   "kind": "native",
-   "move": "Heart",
-   "t0": 236.263,
-   "t1": 242.663
   }
  ],
  "story": true

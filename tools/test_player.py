@@ -27,11 +27,11 @@ def perform(pl, rec, song_id):
     """One full dry Performance on an existing player (as when START is pressed again)."""
     pl.ch = json.load(open(f"choreo/{song_id}.json"))
     pl.t0s = [s["t0"] for s in pl.ch["segments"]]
-    sim = {"t": 0.0}
+    sim = {"t": pl.ch.get("start_s", 0.0)}
     pl.audio.song_time = lambda now: sim["t"]
     pl.audio.finished = False
     pl.state = "playing"
-    pl.play_from(0.0)
+    pl.play_from(pl.ch.get("start_s", 0.0))
     pl.audio.start = lambda t=0.0: None
     while pl.state == "playing":
         rec.t = sim["t"]
@@ -44,7 +44,7 @@ for song in P.SONGS:
     pl.conn = rec = Recorder()
     pl.ch = json.load(open(f"choreo/{song['id']}.json"))
     pl.t0s = [s["t0"] for s in pl.ch["segments"]]
-    sim = {"t": 0.0}
+    sim = {"t": pl.ch.get("start_s", 0.0)}
     pl.audio.song_time = lambda now: sim["t"]
     pl.audio.finished = False
     pl.state, pl.seg_i = "playing", 0

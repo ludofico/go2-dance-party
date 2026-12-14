@@ -340,7 +340,7 @@ class Player:
             self.set_pose(False)
             self.fire("Sit")
             await asyncio.sleep(2)
-        self.play_from(0.0)
+        self.play_from(self.ch.get("start_s", 0.0))  # a story may play only a window of the song
         self.msg = ""
 
     def play_from(self, t):
@@ -508,6 +508,7 @@ class Player:
         self.turning = None
 
     def finish(self):
+        self.audio.fade(2.0)  # a window may end mid-song: fade instead of cutting
         if self.audio.underflows:
             logging.warning("audio underflows during the song: %d", self.audio.underflows)
         if self.turning:
@@ -553,10 +554,12 @@ class Player:
         for s in SONGS:
             p = Path(f"choreo/{s['id']}.json")
             meta = json.loads(p.read_text()) if p.exists() else {}
-            songs.append({**s, "bpm": round(meta.get("bpm", 0)), "dur": round(meta.get("duration_s", 0))})
+            songs.append({**s, "bpm": round(meta.get("bpm", 0)),
+                          "dur": round(meta.get("duration_s", 0) - meta.get("start_s", 0.0))})
         self.snapshot = {
             "state": self.state, "msg": self.msg, "song": self.song, "done": self.done, "songs": songs,
-            "t": round(self.t, 1) if self.state in ("playing", "stopping", "link_lost", "resume_ready") else 0,
+            "t": round(self.t - (self.ch or {}).get("start_s", 0.0), 1)
+            if self.state in ("playing", "stopping", "link_lost", "resume_ready") else 0,
             "link": "lost" if self.state in ("link_lost", "down") else "connected" if self.conn else "connecting",
             "move": (seg.get("move") or seg["kind"]) if seg else "—",
             "offset_ms": self.cfg["sync_offset_ms"], "battery": self.battery, "dry": self.dry,
