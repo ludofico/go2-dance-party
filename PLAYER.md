@@ -12,6 +12,14 @@
 ## Run
 
 ```sh
+# everything in one go (beat maps if missing → choreographies → player)
+printf 'GO2_IP=192.168.11.113\nGO2_AES_KEY=<key>\n' > .env   # once; .env is gitignored
+./start.sh            # or ./start.sh --dry
+```
+
+Step by step:
+
+```sh
 # once per song change (beat map → choreography)
 .venv/bin/python tools/beatmap.py assets/songs/<song>.mp3
 .venv/bin/python tools/choreo.py stayin-alive get-lucky levels all-i-want

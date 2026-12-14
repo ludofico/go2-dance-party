@@ -1,0 +1,18 @@
+#!/bin/sh
+# Start the Go2 dance show: beat maps (only if missing) → choreographies → player.
+#   ./start.sh          robot (needs GO2_IP and GO2_AES_KEY, e.g. in .env — never committed)
+#   ./start.sh --dry    no robot
+set -e
+cd "$(dirname "$0")"
+[ -f .env ] && . ./.env && export GO2_IP GO2_AES_KEY
+case " $* " in
+  *" --dry "*) ;;
+  *) : "${GO2_IP:?set GO2_IP in .env}" "${GO2_AES_KEY:?set GO2_AES_KEY in .env}" ;;
+esac
+
+SONGS="stayin-alive get-lucky levels all-i-want"
+for s in $SONGS; do
+  [ -f "choreo/$s.beatmap.json" ] || .venv/bin/python tools/beatmap.py "assets/songs/$s.mp3"
+done
+.venv/bin/python tools/choreo.py $SONGS
+exec .venv/bin/python tools/player.py "$@"
