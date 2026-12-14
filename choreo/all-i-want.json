@@ -165,7 +165,7 @@
   {
    "kind": "custom",
    "move": "bell",
-   "energy": "med",
+   "energy": "low",
    "t0": 82.695,
    "t1": 95.474,
    "beat0": 82.686,
@@ -175,7 +175,7 @@
   {
    "kind": "twist",
    "t0": 95.474,
-   "t1": 105.065,
+   "t1": 108.262,
    "base": 90,
    "amp": 25,
    "period": 3.197
@@ -183,10 +183,10 @@
   {
    "kind": "custom",
    "move": "bounce_half",
-   "energy": "med",
-   "t0": 105.094,
+   "energy": "low",
+   "t0": 108.298,
    "t1": 113.081,
-   "beat0": 105.094,
+   "beat0": 108.298,
    "groove": true,
    "period": 0.4
   },
@@ -273,31 +273,47 @@
   {
    "kind": "twist",
    "t0": 163.072,
-   "t1": 166.269,
+   "t1": 169.466,
    "base": 270,
    "amp": 25,
    "period": 3.197
   },
   {
-   "kind": "native",
-   "move": "Content",
-   "t0": 167.486,
-   "t1": 171.986
-  },
-  {
    "kind": "custom",
    "move": "bell",
-   "energy": "med",
-   "t0": 171.986,
-   "t1": 183.455,
+   "energy": "low",
+   "t0": 170.667,
+   "t1": 171.6,
    "beat0": 170.667,
    "groove": true,
    "period": 0.4
   },
   {
+   "kind": "native",
+   "move": "Heart",
+   "t0": 171.6,
+   "t1": 178.1
+  },
+  {
+   "kind": "custom",
+   "move": "strike",
+   "energy": "high",
+   "t0": 178.1,
+   "t1": 180.272,
+   "beat0": 177.075,
+   "groove": true,
+   "period": 0.4
+  },
+  {
+   "kind": "native",
+   "move": "Content",
+   "t0": 180.272,
+   "t1": 184.772
+  },
+  {
    "kind": "twist",
-   "t0": 183.455,
-   "t1": 186.652,
+   "t0": 184.772,
+   "t1": 191.166,
    "base": 270,
    "amp": 25,
    "period": 3.197
@@ -306,9 +322,9 @@
    "kind": "custom",
    "move": "circlebounce",
    "energy": "med",
-   "t0": 186.665,
+   "t0": 191.472,
    "t1": 199.459,
-   "beat0": 186.665,
+   "beat0": 191.472,
    "groove": true,
    "period": 0.4
   },

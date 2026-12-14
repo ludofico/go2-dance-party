@@ -3,3 +3,4 @@ assets/songs/
 __pycache__/
 .env
 logs/
+sim/menagerie/

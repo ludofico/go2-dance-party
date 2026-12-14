@@ -28,7 +28,7 @@ SIT_S, RISESIT_S = 1.2, 0.7
 NATIVE_SETTLE = 0.4  # the player fires Native Moves this long after their segment start (see player.py)
 NATIVE_TAIL = 0.1    # extra time after a Native Move before the next command, so it is never cut short
 POOLS = {"low": ["circle"], "med": ["circle4", "bounce"], "high": ["circlebounce", "circle2"]}
-STORY_CUSTOM = {"look", "play_bow", "head_tilt", "bell", "wiggle", "bounce_half", "sniff", "shake", "sway",
+STORY_CUSTOM = {"strike", "look", "play_bow", "head_tilt", "bell", "wiggle", "bounce_half", "sniff", "shake", "sway",
                 "circle4", "circlebounce", "circle", "bounce", "circle2", "tap"}
 TAP_MIN_GAP = 0.38  # s between taps = the tap's own width: denser bell hits would only make the robot shiver
 CUSTOM = {m for pool in POOLS.values() for m in pool} | STORY_CUSTOM
@@ -244,7 +244,7 @@ def story(bm, st, bells=None):
             elif move == "twist":  # legs step in place: Move on yaw, one ±25° cycle per 2 bars
                 b2 = 2 * (song_bar if locked(t) else 4 * free_beat)
                 t1 = min(t + b2 * max(1, round(arg / 2)), stop_at)
-                t1 = t + b2 * int((t1 - t) // b2)  # whole cycles only: it must end on the part's heading
+                t1 = t + b2 * int((t1 - t) / b2 + 1e-6)  # whole cycles only (it must end on the part's heading)
                 if t1 > t:
                     segs.append({"kind": "twist", "t0": t, "t1": t1, "base": 90 * k, "amp": 25, "period": b2})
                     t = snap(t1)

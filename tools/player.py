@@ -119,6 +119,15 @@ def circlebounce(b):
     return np.array([0.8 * c[0], 0.25 * c[1] + 0.75 * n[1], 0.0])
 
 
+def strike(b):
+    """1-bar pose: 1 beat in, 2 beats held still, 1 beat out, alternating sides each bar. Statically it uses
+    < 2/3 of the ZMP margin (the danger is acceleration, which the limiter bounds): looks precarious, isn't."""
+    side = -1.0 if int(b // 4) % 2 else 1.0
+    p = b % 4
+    k = 0.5 - 0.5 * math.cos(math.pi * min(p, 1.0)) if p < 3 else 0.5 + 0.5 * math.cos(math.pi * (p - 3))
+    return k * np.array([side * 1.0, -0.7, side * 0.7])
+
+
 # Story moves (ticket 'More Custom Moves'), b = dance beats; pitch + = nose down. Not yet validated on the robot.
 STORY = {
     "look": lambda b: np.array([0.0, -0.6, math.sin(2 * math.pi * b / 8)]),               # scan the audience
@@ -130,6 +139,7 @@ STORY = {
     "sniff": lambda b: np.array([0.0, 0.5 + 0.5 * math.cos(2 * math.pi * b), 0.0]),       # nose down on each beat
     "shake": lambda b: np.array([math.sin(2 * math.pi * b), 0.0, 0.0]),                   # shake off water, 1 / beat
     "sway": lambda b: np.array([math.sin(2 * math.pi * b / 4), 0.0, 0.0]),                # side to side per bar
+    "strike": lambda b: strike(b),  # lean to the full roll cap, nose up, head turned; hold 6 beats; alternate sides
 }
 
 # Validated on the robot in ticket 'Custom Move set' (values in [-1, 1] before scaling).
