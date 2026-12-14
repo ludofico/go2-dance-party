@@ -228,6 +228,7 @@ class Player:
         self.vel, self.rp = np.zeros(3), None  # commanded angular velocity; measured roll/pitch
         self.feet, self.feet_ref, self.lift_since = None, None, None  # foot forces, standing baseline
         self.yaw, self.heading, self.turning = None, 0.0, None  # IMU yaw, integrated heading (rad), active turn
+        self.settle_until = -1.0  # song time before which a Pose on would be ignored (robot still leaving a gait)
         self.resume_t, self.stop_at, self.t = 0.0, 0.0, 0.0
         self.snapshot = {}
 
@@ -356,7 +357,10 @@ class Player:
             self.set_pose(False)
             self.turning = s
         elif k == "custom":
-            self.set_pose(True)
+            if self.t < self.settle_until:  # right after a turn/twist: the robot ignores Pose while still stepping
+                self.pending.append((self.settle_until, "__pose_on__"))
+            else:
+                self.set_pose(True)
         elif k == "native":
             self.set_pose(False)
             self.pending.append((s["t0"] + NATIVE_SETTLE, s["move"]))
@@ -417,7 +421,10 @@ class Player:
                 self.seg_i += 1
             for item in [p for p in self.pending if p[0] <= self.t]:
                 self.pending.remove(item)
-                self.fire(item[1])
+                if item[1] == "__pose_on__":
+                    self.set_pose(True)
+                else:
+                    self.fire(item[1])
             if int(self.t) != int(self.t - 1.0 / RATE):  # 1 Hz telemetry: how close to the limits we are
                 feet = (f"{min(f / r for f, r in zip(self.feet, self.feet_ref) if r > 0):.0%}"
                         if self.feet and self.feet_ref else "n/a")
@@ -478,6 +485,7 @@ class Player:
     def end_turn(self):
         self.fire("StopMove")
         self.fire("BalanceStand")
+        self.settle_until = self.t + NATIVE_SETTLE
         logging.info("%s done: heading %.1f° (target %d°)", self.turning["kind"], math.degrees(self.heading),
                      self.turning.get("to", self.turning.get("base")))
         self.turning = None
@@ -586,6 +594,8 @@ def main():
     if not args.dry and not (ip and key):
         raise SystemExit("Set GO2_IP and GO2_AES_KEY, or use --dry.")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    for h in logging.getLogger().handlers:  # the WebRTC library logs every data-channel message at INFO
+        h.addFilter(lambda r: not r.getMessage().startswith("Received message on data channel"))
     player = Player(ip, key, args.dry)
     player.audio.mute = args.mute
     loop = asyncio.new_event_loop()
