@@ -38,9 +38,12 @@ SONGS = [  # the show is one song; the other mapped songs (stayin-alive, get-luc
 ]
 SPORT = RTC_TOPIC["SPORT_MOD"]
 RATE = 20.0                                       # Euler stream rate (Hz)
-CAPS = np.array([0.72, 0.54, 0.72])               # roll, pitch, yaw (rad), Pose-mode
+CAPS = np.array([0.5, 0.45, 0.6])                 # roll, pitch, yaw (rad), Pose-mode; 0.72 roll made it fall
 ENERGY = {"low": 0.65, "med": 0.85, "high": 1.0}  # raised: 0.4/0.7 read as imperceptible in the story
-MAX_RATE, MOVE_MAX_RATE = 2.5, {"circle2": 1.8}   # combined body angular speed (rad/s)
+# combined body angular speed (rad/s). 2.5 was an estimate: bell at 2.5 lifted the back legs and the robot
+# fell in part 4 (2026-12-14); 2.0 was the last speed measured stable, so stay under it.
+MAX_RATE = 1.8
+MOVE_MAX_RATE = {"circle2": 1.5, "bell": 1.2, "shake": 1.5, "wiggle": 1.5}
 LEAD_EULER, LEAD_NATIVE = 0.15, 0.0               # seconds (ticket 'Beat alignment')
 LINK_TIMEOUT, RECONNECT_S = 0.5, 30.0
 NATIVE_SETTLE = 0.4  # s after Pose off / a turn before a Native Move, else the robot ignores it (Hello skipped)
@@ -68,18 +71,12 @@ def circlebounce(b):
     return np.array([0.8 * c[0], 0.25 * c[1] + 0.75 * n[1], 0.0])
 
 
-def wave(x, sharp):
-    """sin wave whose sides dwell longer (sharp < 1) — a pendulum that snaps through the centre."""
-    v = math.sin(x)
-    return math.copysign(abs(v) ** sharp, v)
-
-
 # Story moves (ticket 'More Custom Moves'), b = dance beats; pitch + = nose down. Not yet validated on the robot.
 STORY = {
     "look": lambda b: np.array([0.0, -0.6, math.sin(2 * math.pi * b / 8)]),               # scan the audience
     "play_bow": lambda b: np.array([0.0, (0.5 - 0.5 * math.cos(2 * math.pi * b / 8)) ** 0.6, 0.0]),  # dog bow
     "head_tilt": lambda b: np.array([math.tanh(3 * math.sin(2 * math.pi * b / 8)) / math.tanh(3), 0.0, 0.0]),
-    "bell": lambda b: np.array([wave(math.pi * b, 0.5), 0.0, 0.0]),                       # one swing / 2 beats
+    "bell": lambda b: np.array([0.8 * math.sin(math.pi * b), 0.0, 0.0]),  # smooth swing / 2 beats (the snap made it fall)
     "wiggle": lambda b: np.array([0.0, 0.0, math.sin(2 * math.pi * b)]),                  # tail wag, 1 / beat
     "bounce_half": lambda b: bounce(b / 2),
     "sniff": lambda b: np.array([0.0, 0.5 + 0.5 * math.cos(2 * math.pi * b), 0.0]),       # nose down on each beat

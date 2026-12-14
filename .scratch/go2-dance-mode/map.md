@@ -37,6 +37,7 @@ Today (2026-12-11) the Go2 EDU performs 3 full Preset Songs without intervention
 - [Beat Maps for the 3 Song Edits](issues/14-beat-maps.md): 4 full songs mapped (103.4 / 116.0 / 125.6 / 150.1 BPM), lock points, energy per beat; downbeat phase to confirm at rehearsal; Song Edits later.
 - [Safety envelope](issues/10-safety-envelope.md): P remote = hardware stop; phone STOP / EMERGENCY (StandDown); link loss detected in 0.5 s → pause, auto-reconnect, resume only on Operator confirm; 1.5 m zone; whitelist + rate/amplitude limits, show gain 0.8; pre-show checklist.
 - [Beat alignment calibration](issues/11-beat-alignment.md): lead_euler 0.15 s, lead_native 0; one global sync offset tuned live from the phone (±20 ms); Native Moves must fit their Phrase; 75 % songs keep Phrase/Native on real bars.
+- [Operator Remote phone web page](issues/06-operator-remote-ui.md): all 3 layouts kept (A/B/C), wired into the player with RIPRENDI, Rialza, sync ±20 ms, EMERGENZA = StandDown.
 - [Offline beat and energy analysis on macOS](issues/02-beat-energy-analysis.md): librosa primary (4th-beat downbeat heuristic), beat_this fallback for real downbeats.
 
 ## Not yet specified

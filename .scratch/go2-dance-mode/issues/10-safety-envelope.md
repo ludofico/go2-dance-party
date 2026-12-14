@@ -49,3 +49,4 @@ Given the chosen topology: how does the phone E-stop reach the robot, what heart
 ## Comments
 
 - 2026-12-14: Operator amendment: `Move` allowed in the show **only for in-place turns** (story segments `turn`): yaw only, x=y=0, |z| ≤ 1.5 rad/s, Pose off, 1 bar per 90°, IMU closed loop, StopMove + BalanceStand at the end. Enforced in player.py and test_player.py.
+- 2026-12-14: ⚠ **Fall** during the story's part 4 (Party): `bell` (roll pendulum with a snap, 0.72 rad cap, energy high, 2.5 rad/s limit) lifted the back legs; the robot then lost balance and fell. Fix: caps roll 0.5 / pitch 0.45 / yaw 0.6, combined rate 1.8 rad/s, per-move bell 1.2, shake/wiggle/circle2 1.5, bell smooth (no snap). Rate limit bounds speed, not acceleration: avoid snapping shapes.
